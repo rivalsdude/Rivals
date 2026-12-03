@@ -442,6 +442,104 @@ lobbyBox(5,5,1,-15,2.5,-6,0x253d75);lobbyBox(5,5,1,15,2.5,-6,0x253d75);lobbyBox(
 for(const x of [-12,12]){lobbyBox(2,9,2,x,4.5,-16,0x253d75);lobbyBox(2,9,2,x,4.5,16,0x253d75);lobbyBox(7,1.2,2,x/2,8.2,-16,0x2d4d8d,cyan);}
 for(let i=0;i<12;i++){const a=i*Math.PI/6;const rail=new THREE.Mesh(new THREE.BoxGeometry(5.2,.16,.16),mat(i%2?pink:cyan,i%2?pink:cyan));rail.position.set(Math.cos(a)*11,.9,Math.sin(a)*11);rail.rotation.y=-a; lobbyGroup.add(rail);}
 lobbyBox(12,6,.5,0,3,-21,0x1d315f);lobbyBox(10,.35,.3,0,6.4,-20.7,0x58dfff,cyan);lobbyBox(6,3,.4,0,2.2,-20.6,0x263f76);lobbyBox(12,6,.5,0,3,21,0x1d315f);lobbyBox(10,.35,.3,0,6.4,20.7,0xff6f91,pink);
+/* ---------------- lobby key slot machine ---------------- */
+const SLOT_MACHINE_POS=new THREE.Vector3(-9.2,0,-13.2);
+const slotMachine=new THREE.Group();
+slotMachine.position.copy(SLOT_MACHINE_POS);
+slotMachine.rotation.y=Math.atan2(-SLOT_MACHINE_POS.x,-SLOT_MACHINE_POS.z);
+lobbyGroup.add(slotMachine);
+const slotReels=[];
+const slotSymbolFaces=[];
+function paintSlotFace(face,symbol){
+  if(!face||face.symbol===symbol)return;
+  face.symbol=symbol;
+  const context=face.canvas.getContext('2d');
+  context.clearRect(0,0,face.canvas.width,face.canvas.height);
+  context.save();
+  // The adapter's billboard plane flips its UVs for readable text, so mirror
+  // the glyphs the same way the name-tag labels are pre-mirrored.
+  context.scale(-1,1);
+  context.textAlign='center';context.textBaseline='middle';
+  if(symbol==='✖'){
+    context.strokeStyle='#ff7b9c';
+    context.lineWidth=14;context.lineCap='round';
+    context.beginPath();
+    context.moveTo(-94,34);context.lineTo(-34,94);
+    context.moveTo(-34,34);context.lineTo(-94,94);
+    context.stroke();
+  }else{
+    context.font='96px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+    context.fillText(symbol,-64,70);
+  }
+  context.restore();
+  face.texture.needsUpdate=true;
+}
+{
+  const part=(w,h,d,color,emissive,x,y,z)=>{
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,emissive));
+    mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;slotMachine.add(mesh);return mesh;
+  };
+  part(3.7,.55,1.95,0x0d1734,0,0,.28,0);
+  part(3.2,4.4,1.45,0x1a2550,0,0,2.75,0);
+  part(2.9,.22,1.55,0x2b3f79,0,0,5.02,0);
+  part(3.55,.9,1.6,0x231b46,purple,0,5.55,0);
+  part(2.88,1.55,.12,0x05080f,0,0,3.24,.72);
+  const reelColors=[cyan,pink,0xffd45c];
+  for(let i=0;i<3;i++){
+    const reel=part(.76,1.08,.08,0x080d1c,reelColors[i],(i-1)*.92,3.24,.8);
+    reel.userData.baseColor=reelColors[i];
+    slotReels.push(reel);
+    const face={canvas:document.createElement('canvas'),texture:null,symbol:''};
+    face.canvas.width=128;face.canvas.height=128;
+    face.texture=new THREE.CanvasTexture(face.canvas);
+    paintSlotFace(face,['🔑','🔫','✖'][i]);
+    const symbolSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:face.texture,transparent:true,depthWrite:false}));
+    symbolSprite.scale.set(.78,.78,1);
+    // Babylon billboards ignore their parent's rotation when positioning, so
+    // place each symbol in lobby space instead of parenting it to the rotated
+    // cabinet. Otherwise the icons drift off their reels.
+    const facePoint=slotMachine.localToWorld(new THREE.Vector3((i-1)*.92,3.24,1.16));
+    symbolSprite.position.copy(facePoint);
+    lobbyGroup.add(symbolSprite);
+    slotSymbolFaces.push(face);
+  }
+  part(.1,4.15,.09,0x2f5c94,cyan,-1.48,2.72,.73);
+  part(.1,4.15,.09,0x5a2b4a,pink,1.48,2.72,.73);
+  part(2.9,.1,.09,0x2f5c94,cyan,0,4.12,.73);
+  part(2.3,.78,.06,0x0a1124,0,0,1.35,.73);
+  part(.52,.09,.06,0x3c2d12,0xffd45c,0,1.48,.77);
+  const lever=new THREE.Group();
+  lever.position.set(1.72,2.52,.5);
+  lever.rotation.z=-.52;
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,1.28,10),mat(0x8594c4));
+  shaft.position.y=.64;shaft.castShadow=true;
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(.18,12,8),mat(0xff4e86,pink));
+  knob.position.y=1.32;knob.castShadow=true;
+  lever.add(shaft,knob);
+  slotMachine.add(lever);
+  slotMachine.userData.lever=lever;
+  slotMachine.userData.reels=slotReels;
+  const signCanvas=document.createElement('canvas');
+  signCanvas.width=512;signCanvas.height=128;
+  const signCtx=signCanvas.getContext('2d');
+  signCtx.fillStyle='rgba(10,13,31,.92)';signCtx.fillRect(0,0,512,128);
+  signCtx.strokeStyle='#ffd45c';signCtx.lineWidth=6;signCtx.strokeRect(3,3,506,122);
+  signCtx.textAlign='center';
+  signCtx.save();
+  signCtx.scale(-1,1);
+  signCtx.fillStyle='#ffd45c';signCtx.font='900 58px Arial, sans-serif';signCtx.fillText('KEY SLOT',-256,70);
+  signCtx.fillStyle='#9fdcff';signCtx.font='800 20px Arial, sans-serif';signCtx.fillText('1 KEY PER SPIN',-256,104);
+  signCtx.restore();
+  const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(signCanvas),transparent:true,depthWrite:false}));
+  sign.scale.set(4,1,1);
+  sign.position.set(SLOT_MACHINE_POS.x,6.3,SLOT_MACHINE_POS.z);
+  lobbyGroup.add(sign);
+  const slotGlow=new THREE.PointLight(0xffd45c,4.5,13);
+  slotGlow.position.set(0,4.4,1.5);
+  slotMachine.add(slotGlow);
+  slotMachine.userData.glow=slotGlow;
+}
+const slotPromptElement=document.getElementById('slotPrompt');
 const lobbyAvatar=new THREE.Group();const avatarLegMat=mat(0x20283c);const avatarLeftLeg=new THREE.Mesh(new THREE.BoxGeometry(.27,.85,.34),avatarLegMat);avatarLeftLeg.position.set(-.23,.43,0);const avatarRightLeg=new THREE.Mesh(new THREE.BoxGeometry(.27,.85,.34),avatarLegMat);avatarRightLeg.position.set(.23,.43,0);const avatarBody=new THREE.Mesh(new THREE.BoxGeometry(1,1.35,.65),mat(0x41a9d8));avatarBody.position.y=1.4;const avatarArmMat=mat(0x41a9d8);const avatarLeftArm=new THREE.Mesh(new THREE.BoxGeometry(.25,.95,.32),avatarArmMat);avatarLeftArm.position.set(-.63,1.4,0);const avatarRightArm=new THREE.Mesh(new THREE.BoxGeometry(.25,.95,.32),avatarArmMat);avatarRightArm.position.set(.63,1.4,0);const avatarHead=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.7),mat(0xf0c2ae));avatarHead.position.y=2.05;const avatarFace=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.035),mat(0x18284c,cyan));avatarFace.position.set(0,2.08,-.365);lobbyAvatar.add(avatarLeftLeg,avatarRightLeg,avatarBody,avatarLeftArm,avatarRightArm,avatarHead,avatarFace);lobbyGroup.add(lobbyAvatar);const lobbyLight=new THREE.HemisphereLight(0xeaf2ff,0x4564a1,3.2);lobbyGroup.add(lobbyLight);const lobbySun=new THREE.DirectionalLight(0xffffff,4);lobbySun.position.set(-10,22,8);lobbySun.castShadow=true;lobbyGroup.add(lobbySun);player.pos.set(0,2.2,6);
 /* ---------------- SHOOTING RANGE (lobby weapon testing) ---------------- */
 const rangeGroup=new THREE.Group();scene.add(rangeGroup);rangeGroup.visible=false;
@@ -512,6 +610,7 @@ function updateRangeTargets(dt){
   }
 }
 function enterRange(){
+  closeSlotPanel();
   duel.active=false;duel.over=false;single.active=false;
   cpu.active=false;cpu.mode='';
   gameMode='range';
@@ -620,6 +719,7 @@ function matchFrozen(){
 }
 
 function startGame(mode){
+  closeSlotPanel();
   if(mode==='tdm'||mode==='survival'||mode==='gungame'){startCpuMode(mode);return;}
   if(mode==='range'){enterRange();return;}
   // Arena and Battleground are now PVP duel maps only; there is no free-for-all
@@ -813,6 +913,7 @@ function cpuHud(){
   else if(cpu.mode==='gungame')info.innerHTML='GUN GAME<br><span style="color:#4bf0a8">GUN '+(cpu.gunLevel+1)+' / '+GUN_GAME_GUNS.length+' · '+cpu.kills+' KILLS</span>';
 }
 function startCpuMode(mode){
+  closeSlotPanel();
   duel.active=false;duel.over=false;duel.opponent=null;
   single.active=false;single.countdown=0;single.goFlash=0;
   hideCountdown();
@@ -1458,14 +1559,20 @@ addEventListener('keydown',e=>{
   const code=translatedKey(e.code);
   keys[code]=true;
   if(code==='KeyR'&&!e.repeat)reloadWeapon();
-  if(code==='KeyF'&&!e.repeat)doQuickMelee();
+  if(code==='KeyF'&&!e.repeat){
+    if(gameMode==='lobby'&&slotPanelOpen())spinSlot();
+    else if(gameMode==='lobby'&&nearSlotMachine())openSlotPanel();
+    else doQuickMelee();
+  }
   if(code==='KeyP'&&!e.repeat)toggleSettings();
   if(code==='Escape'&&settings.classList.contains('open'))toggleSettings(false);
   if(code==='Escape'){
     const progress=document.getElementById('progressPanel');
     const leaderboard=document.getElementById('leaderboardPanel');
+    const gamblePanel=document.getElementById('gamblePanel');
     if(progress&&progress.classList.contains('open'))progress.classList.remove('open');
     if(leaderboard&&leaderboard.classList.contains('open'))leaderboard.classList.remove('open');
+    if(gamblePanel&&gamblePanel.classList.contains('open'))closeSlotPanel();
   }
   if(code==='Escape'&&document.getElementById('duelSetup').classList.contains('open'))cancelDuelSetup();
   if(code==='Escape'&&duel.pending){const declined=duel.pending;hideDuelPrompt();net.send({t:'duel-decline',to:declined,name:netName});}
@@ -1513,7 +1620,39 @@ addEventListener('mouseup',e=>{
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.target&&e.target.id==='dbgInput')return;if(e.code==='KeyV'&&!e.repeat&&gameMode!=='lobby'){weaponAnim.inspect=1.35;showMessage('INSPECT');}});
 function applySlidePose(dt,pose){const k=Math.min(1,dt*14);const slide=pose>0;const walk=slide?0:player.walkBlend;const swing=Math.sin(player.walkPhase)*walk;const bob=Math.abs(Math.sin(player.walkPhase))*.05*walk;const approach=(object,property,target)=>{object[property]+=(target-object[property])*k;};approach(avatarBody.position,'y',slide?.78:1.4+bob);approach(avatarBody.rotation,'x',slide?1.12:0);approach(avatarBody.rotation,'z',slide?0:swing*.06);approach(avatarHead.position,'y',slide?1.1:2.05+bob);approach(avatarHead.position,'z',slide?-.58:0);approach(avatarFace.position,'y',slide?1.13:2.08+bob);approach(avatarFace.position,'z',slide?-.94:-.365);approach(avatarLeftArm.position,'x',slide?-.58:-.63);approach(avatarLeftArm.position,'y',slide?.58:1.4);approach(avatarLeftArm.position,'z',slide?-.42:0);approach(avatarLeftArm.rotation,'x',slide?1.28:-swing*.6);approach(avatarRightArm.position,'x',slide?.5:.63);approach(avatarRightArm.position,'y',slide?.7:1.4);approach(avatarRightArm.position,'z',slide?-.72:0);approach(avatarRightArm.rotation,'x',slide?1.42:swing*.6);approach(avatarLeftLeg.position,'y',slide?.38:.43);approach(avatarLeftLeg.position,'z',slide?.48:0);approach(avatarLeftLeg.rotation,'x',slide?1.38:swing*.7);approach(avatarLeftLeg.rotation,'z',slide?.16:0);approach(avatarRightLeg.position,'y',slide?.3:.43);approach(avatarRightLeg.position,'z',slide?.62:0);approach(avatarRightLeg.rotation,'x',slide?1.48:-swing*.7);approach(avatarRightLeg.rotation,'z',slide?-.18:0);}
-function updateLobby(dt){document.querySelector('.hud').classList.add('lobby');const moving=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown;const sprinting=keys.ShiftLeft||keys.ShiftRight;player.cameraYaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*2.4;player.slideCooldown=Math.max(0,player.slideCooldown-dt);if(keys.KeyC&&moving&&sprinting&&!player.sliding&&player.slideCooldown<=0){player.sliding=true;player.slideTime=.65;player.slideCooldown=1.05;}let speed=sprinting?11:7;if(player.sliding){speed=15;player.slideTime-=dt;if(player.slideTime<=0||!moving||!sprinting)player.sliding=false;}player.crouching=player.sliding||(keys.KeyC&&!moving);if(player.crouching&&!player.sliding)speed=4;const moveLobby=new THREE.Vector3((keys.KeyD?1:0)-(keys.KeyA?1:0),0,((keys.KeyS||keys.ArrowDown)?1:0)-((keys.KeyW||keys.ArrowUp)?1:0));if(moveLobby.lengthSq()){moveLobby.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),player.cameraYaw);player.pos.addScaledVector(moveLobby,dt*speed);const want=Math.atan2(-moveLobby.x,-moveLobby.z);let diff=((want-player.avatarYaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;player.avatarYaw+=diff*Math.min(1,dt*10);}player.vertical-=22*dt;player.pos.y+=player.vertical*dt;if(player.pos.y<=2.2){player.pos.y=2.2;player.vertical=0;player.grounded=true;}player.pos.x=Math.max(-22,Math.min(22,player.pos.x));player.pos.z=Math.max(-22,Math.min(22,player.pos.z));if(moveLobby.lengthSq()&&!player.sliding)player.walkPhase+=dt*speed*1.6;player.walkBlend+=(((moving&&!player.sliding)?1:0)-player.walkBlend)*Math.min(1,dt*10);const pose=player.sliding?1:0;applySlidePose(dt,pose);lobbyAvatar.position.set(player.pos.x,player.pos.y-2.2,player.pos.z);lobbyAvatar.rotation.y=player.avatarYaw;weaponView.visible=false;const behind=new THREE.Vector3(0,3.4+(player.crouching?-.4:0),6.5).applyAxisAngle(new THREE.Vector3(0,1,0),player.cameraYaw);camera.position.copy(player.pos).add(behind);camera.lookAt(player.pos.x,player.pos.y-.7,player.pos.z);}
+function updateLobby(dt){document.querySelector('.hud').classList.add('lobby');const moving=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown;const sprinting=keys.ShiftLeft||keys.ShiftRight;player.cameraYaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*2.4;player.slideCooldown=Math.max(0,player.slideCooldown-dt);if(keys.KeyC&&moving&&sprinting&&!player.sliding&&player.slideCooldown<=0){player.sliding=true;player.slideTime=.65;player.slideCooldown=1.05;}let speed=sprinting?11:7;if(player.sliding){speed=15;player.slideTime-=dt;if(player.slideTime<=0||!moving||!sprinting)player.sliding=false;}player.crouching=player.sliding||(keys.KeyC&&!moving);if(player.crouching&&!player.sliding)speed=4;const moveLobby=new THREE.Vector3((keys.KeyD?1:0)-(keys.KeyA?1:0),0,((keys.KeyS||keys.ArrowDown)?1:0)-((keys.KeyW||keys.ArrowUp)?1:0));if(moveLobby.lengthSq()){moveLobby.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),player.cameraYaw);player.pos.addScaledVector(moveLobby,dt*speed);const want=Math.atan2(-moveLobby.x,-moveLobby.z);let diff=((want-player.avatarYaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;player.avatarYaw+=diff*Math.min(1,dt*10);}player.vertical-=22*dt;player.pos.y+=player.vertical*dt;if(player.pos.y<=2.2){player.pos.y=2.2;player.vertical=0;player.grounded=true;}player.pos.x=Math.max(-22,Math.min(22,player.pos.x));player.pos.z=Math.max(-22,Math.min(22,player.pos.z));const slotDx=player.pos.x-SLOT_MACHINE_POS.x,slotDz=player.pos.z-SLOT_MACHINE_POS.z,slotDistance=Math.hypot(slotDx,slotDz);if(slotDistance<2.15){const nx=slotDistance?slotDx/slotDistance:1,nz=slotDistance?slotDz/slotDistance:0;player.pos.x=SLOT_MACHINE_POS.x+nx*2.15;player.pos.z=SLOT_MACHINE_POS.z+nz*2.15;}if(moveLobby.lengthSq()&&!player.sliding)player.walkPhase+=dt*speed*1.6;player.walkBlend+=(((moving&&!player.sliding)?1:0)-player.walkBlend)*Math.min(1,dt*10);const pose=player.sliding?1:0;applySlidePose(dt,pose);lobbyAvatar.position.set(player.pos.x,player.pos.y-2.2,player.pos.z);lobbyAvatar.rotation.y=player.avatarYaw;weaponView.visible=false;const behind=new THREE.Vector3(0,3.4+(player.crouching?-.4:0),6.5).applyAxisAngle(new THREE.Vector3(0,1,0),player.cameraYaw);camera.position.copy(player.pos).add(behind);camera.lookAt(player.pos.x,player.pos.y-.7,player.pos.z);
+  const nearSlot=Math.hypot(player.pos.x-SLOT_MACHINE_POS.x,player.pos.z-SLOT_MACHINE_POS.z)<5.4;
+  const slotPanelEl=document.getElementById('gamblePanel');
+  const slotOpen=(slotPanelEl&&slotPanelEl.classList.contains('open'))||document.getElementById('start').classList.contains('choosing');
+  if(slotPromptElement)slotPromptElement.classList.toggle('show',nearSlot&&!slotOpen);
+  const slotNow=performance.now();
+  const lever=slotMachine.userData.lever;
+  if(lever){
+    const leverTarget=gamble.busy?-.52+Math.max(0,Math.sin((slotNow-gamble.spinStart)*.01))*1.05:-.52;
+    lever.rotation.z+=(leverTarget-lever.rotation.z)*Math.min(1,dt*14);
+  }
+  for(let i=0;i<slotReels.length;i++){
+    const reel=slotReels[i];
+    let faceSymbol=gamble.lastSymbols[i]||SLOT_SYMBOLS.blank;
+    if(gamble.busy){
+      if(i<gamble.locked)faceSymbol=gamble.pending?gamble.pending.symbols[i]:SLOT_SYMBOLS.blank;
+      else faceSymbol=[SLOT_SYMBOLS.key,SLOT_SYMBOLS.gun,SLOT_SYMBOLS.blank][(Math.floor(slotNow/90)+i)%3];
+    }
+    paintSlotFace(slotSymbolFaces[i],faceSymbol);
+    if(gamble.busy&&i>=gamble.locked){
+      reel.material.emissive=[cyan,pink,0xffd45c][(Math.floor(slotNow/90)+i)%3];
+      reel.scale.y=1+Math.sin(slotNow*.03+i)*.06;
+    }else if(gamble.flashUntil>slotNow){
+      reel.material.emissive=gamble.lastType==='blank'?0x3a2438:0xffd45c;
+      reel.scale.y+=(1-reel.scale.y)*Math.min(1,dt*10);
+    }else{
+      reel.material.emissive=reel.userData.baseColor;
+      reel.scale.y+=(1-reel.scale.y)*Math.min(1,dt*10);
+    }
+  }
+  const slotGlowLight=slotMachine.userData.glow;
+  if(slotGlowLight)slotGlowLight.intensity=4.2+Math.sin(slotNow*.004)*.8+(gamble.busy?2:0)+(gamble.flashUntil>slotNow?5:0);
+}
 function aimbotPoint(){
   const eye=player.pos;
   let point=null,best=Infinity;
@@ -1762,6 +1901,10 @@ function playSound(name,options={}){
     else if(name==='explosion'){noiseBurst(.38,.5,500);tone(70,.35,'sawtooth',.3,-30);}
     else if(name==='ui')tone(660,.035,'sine',.07);
     else if(name==='unlock'){tone(520,.08,'triangle',.12);tone(780,.1,'triangle',.12,0,.09);tone(1040,.16,'triangle',.12,0,.18);}
+    else if(name==='slotTick')tone(1250,.03,'square',.05,-300);
+    else if(name==='slotWin'){tone(620,.06,'triangle',.11);tone(880,.08,'triangle',.11,0,.07);}
+    else if(name==='slotJackpot'){tone(520,.08,'triangle',.13);tone(780,.09,'triangle',.13,0,.08);tone(1040,.1,'triangle',.13,0,.17);tone(1560,.18,'triangle',.12,0,.27);}
+    else if(name==='slotLose')tone(180,.16,'sawtooth',.1,-80);
   }catch(error){}
 }
 addEventListener('pointerdown',()=>initSound(),{once:true});
@@ -1771,6 +1914,17 @@ addEventListener('keydown',()=>initSound(),{once:true});
 /* PROGRESSION: daily quests, keys, chests, wraps, lifetime stats      */
 /* ================================================================== */
 const PROGRESS_KEY='beathim-progress-v1';
+const SLOT_COST=1;
+const SLOT_SYMBOLS={key:'🔑',gun:'🔫',blank:'✖'};
+const SLOT_TABLE=[
+  {type:'weapon',weight:6},
+  {type:'jackpot',weight:6},
+  {type:'keys2',weight:12},
+  {type:'keys1',weight:24},
+  {type:'blank',weight:52}
+];
+const gamble={busy:false,spinStart:0,spinId:0,locked:0,lastType:'',lastText:'',lastKind:'',lastSymbols:['🔑','🔫','✖'],flashUntil:0,pending:null};
+let slotCycleTimer=0;
 const WRAPS=[
   {id:'cyan',name:'NEON CYAN',color:0x36d9ff},
   {id:'ember',name:'EMBER',color:0xff6b3d},
@@ -1826,6 +1980,13 @@ function updateKeyBadge(){
   if(badge)badge.textContent=progression.keys+' 🔑';
   const keys=document.getElementById('keyCount');
   if(keys)keys.textContent=String(progression.keys);
+  const slotKeys=document.getElementById('slotKeyCount');
+  if(slotKeys)slotKeys.textContent=String(progression.keys);
+  const slotSpin=document.getElementById('slotSpin');
+  if(slotSpin&&!gamble.busy){
+    slotSpin.disabled=progression.keys<SLOT_COST;
+    slotSpin.textContent=progression.keys<SLOT_COST?'NEED 1 KEY':'SPIN · 1 🔑';
+  }
   const reset=document.getElementById('questReset');
   if(reset){
     const now=new Date();
@@ -1911,6 +2072,187 @@ function tryUnlockWeapon(id){
   progression.unlocks.weapons.push(def.id);
   saveProgression();updateKeyBadge();renderWeaponPickers();playSound('unlock');
   lobbyStatus('UNLOCKED '+def.name);
+}
+/* ---------------- lobby key slot ---------------- */
+function nearSlotMachine(){
+  return Math.hypot(player.pos.x-SLOT_MACHINE_POS.x,player.pos.z-SLOT_MACHINE_POS.z)<5.4;
+}
+function slotPanelOpen(){
+  const panel=document.getElementById('gamblePanel');
+  return !!(panel&&panel.classList.contains('open'));
+}
+function openSlotPanel(){
+  if(gameMode!=='lobby'||!document.getElementById('gamblePanel'))return;
+  openPanel('gamblePanel');
+}
+function closeSlotPanel(){
+  const panel=document.getElementById('gamblePanel');
+  if(panel)panel.classList.remove('open');
+  if(slotPromptElement)slotPromptElement.classList.remove('show');
+}
+function shuffleSlotSymbols(list){
+  const copy=[...list];
+  for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const swap=copy[i];copy[i]=copy[j];copy[j]=swap;}
+  return copy;
+}
+function slotOutcomeSymbols(type){
+  if(type==='weapon')return [SLOT_SYMBOLS.gun,SLOT_SYMBOLS.gun,SLOT_SYMBOLS.gun];
+  if(type==='jackpot')return [SLOT_SYMBOLS.key,SLOT_SYMBOLS.key,SLOT_SYMBOLS.key];
+  if(type==='keys2')return shuffleSlotSymbols([SLOT_SYMBOLS.key,SLOT_SYMBOLS.key,SLOT_SYMBOLS.blank]);
+  if(type==='keys1')return shuffleSlotSymbols([SLOT_SYMBOLS.key,SLOT_SYMBOLS.blank,SLOT_SYMBOLS.blank]);
+  return [SLOT_SYMBOLS.blank,SLOT_SYMBOLS.blank,SLOT_SYMBOLS.blank];
+}
+function rollSlotOutcome(){
+  const total=SLOT_TABLE.reduce((sum,entry)=>sum+entry.weight,0);
+  let roll=Math.random()*total;
+  for(const entry of SLOT_TABLE){
+    if(roll<entry.weight)return entry.type;
+    roll-=entry.weight;
+  }
+  return 'blank';
+}
+function setSlotReels(symbols){
+  document.querySelectorAll('#slotWindow .slot-reel').forEach((reel,index)=>{
+    reel.classList.remove('spinning');
+    const symbol=reel.querySelector('span');
+    if(symbol)symbol.textContent=symbols[index]||SLOT_SYMBOLS.blank;
+  });
+}
+function setSlotResult(text,kind=''){
+  const result=document.getElementById('slotResult');
+  if(result){result.textContent=text;result.className='slot-result'+(kind?' '+kind:'');}
+  const windowEl=document.getElementById('slotWindow');
+  if(windowEl){
+    windowEl.classList.remove('win','jackpot','lose');
+    if(kind)windowEl.classList.add(kind);
+  }
+}
+function renderSlotPanel(){
+  updateKeyBadge();
+  const spinner=document.getElementById('slotSpin');
+  if(gamble.busy){
+    const result=document.getElementById('slotResult');
+    if(result){result.textContent='SPINNING…';result.className='slot-result';}
+    if(spinner){spinner.disabled=true;spinner.textContent='SPINNING…';}
+    return;
+  }
+  setSlotReels(gamble.lastSymbols);
+  setSlotResult(gamble.lastText||(progression.keys<SLOT_COST?'NEED 1 KEY · EARN KEYS FROM DAILY QUESTS':'PULL THE LEVER TO PLAY'),gamble.lastKind);
+  if(spinner){
+    spinner.disabled=progression.keys<SLOT_COST;
+    spinner.textContent=progression.keys<SLOT_COST?'NEED 1 KEY':'SPIN · 1 🔑';
+  }
+}
+function applySlotPayout(type){
+  if(type==='weapon'){
+    const pool=weapons.filter(def=>def.price>0&&!ownedWeapon(def.id));
+    if(pool.length){
+      const reward=pool[Math.floor(Math.random()*pool.length)];
+      progression.unlocks.weapons.push(reward.id);
+      saveProgression();updateKeyBadge();renderProgressPanel();renderWeaponPickers();
+      playSound('unlock');
+      return {text:'WEAPON UNLOCKED · '+reward.name,kind:'jackpot'};
+    }
+    progression.keys+=3;
+    saveProgression();updateKeyBadge();renderProgressPanel();
+    playSound('slotJackpot');
+    return {text:'ARSENAL COMPLETE · +3 KEYS',kind:'win'};
+  }
+  if(type==='jackpot'){
+    progression.keys+=3;
+    saveProgression();updateKeyBadge();renderProgressPanel();
+    playSound('slotJackpot');
+    return {text:'JACKPOT · +3 KEYS',kind:'jackpot'};
+  }
+  if(type==='keys2'){
+    progression.keys+=2;
+    saveProgression();updateKeyBadge();renderProgressPanel();
+    playSound('slotWin');
+    return {text:'TWO KEYS · +2 KEYS',kind:'win'};
+  }
+  if(type==='keys1'){
+    progression.keys+=1;
+    saveProgression();updateKeyBadge();renderProgressPanel();
+    playSound('slotWin');
+    return {text:'ONE KEY · +1 KEY',kind:'win'};
+  }
+  playSound('slotLose');
+  return {text:'NOTHING · THE HOUSE WINS',kind:'lose'};
+}
+function finishSlotSpin(type){
+  const symbols=gamble.pending?gamble.pending.symbols:slotOutcomeSymbols(type);
+  gamble.busy=false;
+  gamble.locked=3;
+  gamble.pending=null;
+  clearInterval(slotCycleTimer);
+  slotCycleTimer=0;
+  const payout=applySlotPayout(type);
+  gamble.lastType=type;
+  gamble.lastText=payout.text;
+  gamble.lastKind=payout.kind;
+  gamble.lastSymbols=symbols;
+  gamble.flashUntil=performance.now()+1600;
+  renderSlotPanel();
+}
+function spinSlot(){
+  if(gameMode!=='lobby'||gamble.busy)return;
+  if(progression.keys<SLOT_COST){
+    gamble.lastText='NOT ENOUGH KEYS · CLAIM DAILY QUESTS';
+    gamble.lastKind='lose';
+    gamble.lastSymbols=[SLOT_SYMBOLS.blank,SLOT_SYMBOLS.blank,SLOT_SYMBOLS.blank];
+    gamble.flashUntil=performance.now()+900;
+    renderSlotPanel();
+    playSound('dry');
+    return;
+  }
+  progression.keys-=SLOT_COST;
+  saveProgression();updateKeyBadge();
+  gamble.busy=true;
+  gamble.locked=0;
+  gamble.spinStart=performance.now();
+  gamble.spinId+=1;
+  gamble.flashUntil=0;
+  gamble.lastKind='';
+  gamble.lastText='';
+  const spinId=gamble.spinId;
+  const type=rollSlotOutcome();
+  const symbols=slotOutcomeSymbols(type);
+  gamble.pending={type,symbols};
+  const windowEl=document.getElementById('slotWindow');
+  if(windowEl)windowEl.classList.remove('win','jackpot','lose');
+  const result=document.getElementById('slotResult');
+  if(result){result.textContent='SPINNING…';result.className='slot-result';}
+  const spinner=document.getElementById('slotSpin');
+  if(spinner){spinner.disabled=true;spinner.textContent='SPINNING…';}
+  const reels=[...document.querySelectorAll('#slotWindow .slot-reel')];
+  reels.forEach(reel=>reel.classList.add('spinning'));
+  clearInterval(slotCycleTimer);
+  slotCycleTimer=setInterval(()=>{
+    if(!gamble.busy){clearInterval(slotCycleTimer);slotCycleTimer=0;return;}
+    const pool=[SLOT_SYMBOLS.key,SLOT_SYMBOLS.gun,SLOT_SYMBOLS.blank];
+    reels.forEach((reel,index)=>{
+      if(index<gamble.locked)return;
+      const symbol=reel.querySelector('span');
+      if(symbol)symbol.textContent=pool[Math.floor(Math.random()*pool.length)];
+    });
+  },70);
+  [0,1,2].forEach((_,index)=>{
+    setTimeout(()=>{
+      if(spinId!==gamble.spinId||!gamble.busy)return;
+      gamble.locked=Math.max(gamble.locked,index+1);
+      const reel=reels[index];
+      if(reel){
+        reel.classList.remove('spinning');
+        const symbol=reel.querySelector('span');
+        if(symbol)symbol.textContent=symbols[index];
+      }
+      playSound('slotTick');
+    },900+index*330);
+  });
+  setTimeout(()=>{
+    if(spinId!==gamble.spinId||!gamble.busy)return;
+    finishSlotSpin(type);
+  },900+3*330+420);
 }
 function renderProgressPanel(){
   updateKeyBadge();
@@ -2714,6 +3056,7 @@ renderer.domElement.addEventListener('click',event=>{
   const pointer=new THREE.Vector2(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
   const ray=new THREE.Raycaster();
   ray.setFromCamera(pointer,camera);
+  if(!slotPanelOpen()&&ray.intersectObjects([slotMachine],true).length){openSlotPanel();return;}
   const targets=[];
   for(const remote of remotePlayers.values())if(remote.group.visible)targets.push(remote.group);
   if(!targets.length)return;
@@ -2841,7 +3184,7 @@ const dbg={open:false,fps:0,frames:0,acc:0,log:[],history:[],hIndex:0,prev:playe
 // Do not store the debug password itself in the public client. This is only
 // obfuscation, not real security: anything shipped to a browser can be
 // inspected. A server-side verifier is required for a truly private console.
-const DEBUG_PASSWORD_HASH='9b957b1d705f13eef55410bc0c7138238b7d7339f01aa6ab850657bb3130d13f';
+const DEBUG_PASSWORD_HASH='ebe9311e6454e18640ab6fe4ba9d2d34281f0f86713bfd7572dea67cbbc7693d';
 let dbgAuthed=false;
 try{dbgAuthed=sessionStorage.getItem('beathim-debug-auth')==='1';}catch(error){dbgAuthed=false;}
 const dbgAuth=document.createElement('div');
@@ -2866,6 +3209,10 @@ dbgPanel.innerHTML='<div class="dbg-head"><b>BEATHIM DEBUG</b><span class="dbg-h
   +'<button class="dbg-btn dbg-aimbtn" data-dbg="aimoff">OFF</button>'
   +'<label class="dbg-flylabel">TRACE <select id="dbgAimTarget" class="dbg-aimsel"><option value="enemies">ENEMIES</option><option value="pvp">PVP OPPONENT</option><option value="both">BOTH</option></select></label>'
   +'<span class="dbg-tip">locks the closest target</span></div>'
+  +'<div class="dbg-fly"><span class="dbg-flylabel">KEYS</span>'
+  +'<label class="dbg-flylabel">AMOUNT <input id="dbgKeyAmount" type="number" min="1" max="9999" step="1" value="10" /></label>'
+  +'<button class="dbg-btn dbg-keybtn" data-dbg="givekeys">GIVE</button>'
+  +'<span class="dbg-tip" id="dbgKeyTotal">0 TOTAL</span></div>'
   +'<div class="dbg-log" id="dbgLog"></div>'
   +'<div class="dbg-row"><span class="dbg-caret">&gt;</span><input id="dbgInput" autocomplete="off" spellcheck="false" placeholder="JS: player.pos.set(0,2.2,0)" /></div>'
   +'<div class="dbg-foot">scope: player | bots | scene | camera | weapons | keys | THREE</div>';
@@ -2876,6 +3223,26 @@ const dbgInput=dbgPanel.querySelector('#dbgInput');
 const dbgFlyOn=dbgPanel.querySelector('[data-dbg="flyon"]');
 const dbgFlyOff=dbgPanel.querySelector('[data-dbg="flyoff"]');
 const dbgFlySpeed=dbgPanel.querySelector('#dbgFlySpeed');
+const dbgKeyAmount=dbgPanel.querySelector('#dbgKeyAmount');
+const dbgKeyTotal=dbgPanel.querySelector('#dbgKeyTotal');
+
+function dbgSyncKeys(){
+  if(dbgKeyTotal)dbgKeyTotal.textContent=progression.keys+' TOTAL';
+}
+function dbgGiveKeys(){
+  const amount=Math.floor(Number(dbgKeyAmount.value));
+  if(!Number.isFinite(amount)||amount<=0){
+    dbgAppend('warn','key amount must be a positive number');
+    return;
+  }
+  progression.keys+=amount;
+  saveProgression();
+  updateKeyBadge();
+  renderProgressPanel();
+  renderSlotPanel();
+  dbgSyncKeys();
+  dbgAppend('info','+'+amount+' keys · '+progression.keys+' total');
+}
 
 function dbgSyncFly(){
   dbgFlyOn.classList.toggle('on',player.fly);
@@ -2943,6 +3310,7 @@ addEventListener('error',e=>dbgAppend('err',(e.message||'error')+' @ '+(e.filena
 addEventListener('unhandledrejection',e=>dbgAppend('err','unhandled rejection: '+dbgFormat(e.reason)));
 
 function dbgRefresh(){
+  dbgSyncKeys();
   const now=performance.now();
   const delta=(now-dbg.prevT)/1000;
   if(delta>0.0001)dbg.speed=player.pos.distanceTo(dbg.prev)/delta;
@@ -2967,7 +3335,7 @@ function dbgRefresh(){
     ['players',onlineTotal()+' online · '+remotePlayers.size+' peers'],
     ['net',net.status+' · '+(net.online?'relay':'browser only')+' · '+net.room],
     ['lock',locked?'captured':'free'],
-    ['keys',Object.keys(keys).filter(k=>keys[k]).join(' ')||'-']
+    ['input',Object.keys(keys).filter(k=>keys[k]).join(' ')||'-']
   ];
   dbgStatsEl.innerHTML=rows.map(row=>'<div class="dbg-k">'+row[0]+'</div><div class="dbg-v">'+String(row[1])+'</div>').join('');
 }
@@ -3048,10 +3416,15 @@ dbgFlySpeed.addEventListener('change',()=>{
   dbgFlySpeed.value=player.flySpeed;
   dbgAppend('info','fly speed set to '+player.flySpeed);
 });
+dbgKeyAmount.addEventListener('keydown',e=>{
+  e.stopPropagation();
+  if(e.key==='Enter'){e.preventDefault();dbgGiveKeys();}
+});
 dbgPanel.addEventListener('click',e=>{
   const action=e.target.dataset?e.target.dataset.dbg:null;
   if(action==='flyon')dbgSetFly(true);
   if(action==='flyoff')dbgSetFly(false);
+  if(action==='givekeys')dbgGiveKeys();
   if(action==='clear'){dbg.log.length=0;dbgLogEl.textContent='';}
   if(action==='copy'){
     const state={mode:gameMode,pos:[player.pos.x,player.pos.y,player.pos.z],yaw:player.yaw,pitch:player.pitch,hp:player.hp,slot:player.slot,ammo:player.ammo,bots:bots.length,fps:Math.round(dbg.fps)};
@@ -3080,6 +3453,7 @@ function openPanel(id){
   if(document.pointerLockElement)document.exitPointerLock();
   if(id==='progressPanel'){renderProgressPanel();updateKeyBadge();}
   if(id==='leaderboardPanel')renderLeaderboard();
+  if(id==='gamblePanel')renderSlotPanel();
   panel.classList.add('open');
   playSound('ui');
 }
@@ -3091,12 +3465,21 @@ function closePanel(id){
 {
   const openProgress=document.getElementById('openProgress');
   const openLeaderboard=document.getElementById('openLeaderboard');
+  const openGamble=document.getElementById('openGamble');
   const closeProgress=document.getElementById('closeProgress');
   const closeLeaderboard=document.getElementById('closeLeaderboard');
   if(openProgress)openProgress.onclick=()=>openPanel('progressPanel');
   if(openLeaderboard)openLeaderboard.onclick=()=>openPanel('leaderboardPanel');
+  if(openGamble)openGamble.onclick=openSlotPanel;
   if(closeProgress)closeProgress.onclick=()=>closePanel('progressPanel');
   if(closeLeaderboard)closeLeaderboard.onclick=()=>closePanel('leaderboardPanel');
+  const slotSpinButton=document.getElementById('slotSpin');
+  const slotCloseButton=document.getElementById('slotClose');
+  if(slotSpinButton)slotSpinButton.onclick=spinSlot;
+  if(slotCloseButton)slotCloseButton.onclick=closeSlotPanel;
+  if(slotPromptElement)slotPromptElement.onclick=openSlotPanel;
+  const gamblePanel=document.getElementById('gamblePanel');
+  if(gamblePanel)gamblePanel.addEventListener('click',event=>{if(event.target===gamblePanel)closeSlotPanel();});
   const progressPanel=document.getElementById('progressPanel');
   if(progressPanel)progressPanel.addEventListener('click',event=>{
     if(event.target===progressPanel){closePanel('progressPanel');return;}
@@ -3201,7 +3584,7 @@ renderProgressPanel();
 updateKeyBadge();
 updateBindsDisplay();
 
-window.BEATHIM={player,bots,scene,camera,keys,weapons,THREE,startGame,setWeapon,useWeapon,reloadWeapon,damageFor,damageBot,hitBot,blocked,scytheDash,dbg,dbgToggle,dbgSetFly,update,setFly:dbgSetFly,aimbot,remotePlayers,net,duel,single,profiles,muzzleWorldPosition,spawnBulletTracer,botHasLineOfSight,mode:()=>gameMode,netSkin:()=>netSkin,netName:()=>netName,inviteDuel,startDuel,enterLobby,renderLobbyList,progression,cpu,weaponDef,renderWeaponPickers,startCpuMode,enterRange,rangeTargets,rangeStats,decals,playSound,claimQuest,openChest,equipWrap,WRAPS,DAILY_QUESTS};
+window.BEATHIM={player,bots,scene,camera,keys,weapons,THREE,startGame,setWeapon,useWeapon,reloadWeapon,damageFor,damageBot,hitBot,blocked,scytheDash,dbg,dbgToggle,dbgSetFly,update,setFly:dbgSetFly,aimbot,remotePlayers,net,duel,single,profiles,muzzleWorldPosition,spawnBulletTracer,botHasLineOfSight,mode:()=>gameMode,netSkin:()=>netSkin,netName:()=>netName,inviteDuel,startDuel,enterLobby,renderLobbyList,progression,cpu,weaponDef,renderWeaponPickers,startCpuMode,enterRange,rangeTargets,rangeStats,decals,playSound,claimQuest,openChest,equipWrap,WRAPS,DAILY_QUESTS,gamble,spinSlot,openSlotPanel,closeSlotPanel,slotOutcomeSymbols,applySlotPayout,SLOT_MACHINE_POS};
 
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera);dbg.frames++;dbg.acc+=dt;if(dbg.acc>=.5){dbg.fps=dbg.frames/dbg.acc;dbg.frames=0;dbg.acc=0;}if(dbg.open)dbgRefresh();} loop();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});

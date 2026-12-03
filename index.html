@@ -85,12 +85,15 @@
         <p id="lobbyStatus"></p>
       </div>
       <div class="lobby-links">
+        <button id="openGamble" class="link-button">🎰 KEY SLOT</button>
         <button id="openLeaderboard" class="link-button">LEADERBOARD</button>
         <button id="openProgress" class="link-button">DAILY QUESTS &amp; CHESTS <span id="keyBadge">0 🔑</span></button>
       </div>
       <p class="lobby-hint">WASD / ↑↓ move · mouse look · Space jump · C crouch/slide · 1-4 weapons</p>
     </div>
   </div>
+
+  <button id="slotPrompt" type="button"><span>🎰</span> KEY SLOT NEARBY <b>PRESS F</b></button>
 
   <div id="countdown" aria-hidden="true"></div>
 
@@ -226,6 +229,27 @@
       <p>Kills, wins and accuracy across saved profiles.</p>
       <div id="leaderboardBody" class="leaderboard-body"></div>
       <button id="closeLeaderboard" class="small-button">DONE</button>
+    </div>
+  </div>
+
+  <div id="gamblePanel">
+    <div class="name-card slot-card">
+      <span class="tag">LOBBY // KEY SLOT</span>
+      <h2>KEY SLOT MACHINE</h2>
+      <p class="slot-tagline">Spend a key for a chance at a weapon, a key payout — or nothing at all.</p>
+      <p class="progress-keys slot-bank">KEYS <b id="slotKeyCount">0</b> 🔑 <span>SPIN COST 1 🔑</span></p>
+      <div class="slot-window" id="slotWindow">
+        <div class="slot-reel" data-reel="0"><span>🔑</span></div>
+        <div class="slot-reel" data-reel="1"><span>🔫</span></div>
+        <div class="slot-reel" data-reel="2"><span>✖</span></div>
+        <div class="slot-payline"></div>
+      </div>
+      <p id="slotResult" class="slot-result">PULL THE LEVER TO PLAY</p>
+      <div class="slot-actions">
+        <button id="slotSpin">SPIN · 1 🔑</button>
+        <button id="slotClose" class="small-button">LEAVE</button>
+      </div>
+      <p class="slot-odds">3 × 🔫 = WEAPON · 3 × 🔑 = +3 · 2 × 🔑 = +2 · 1 × 🔑 = +1 · ✖ = NOTHING</p>
     </div>
   </div>
 

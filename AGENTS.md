@@ -200,6 +200,22 @@ headshots, range).
 - profile saves include the loadout and settings; progression itself is shared
   by every profile in the browser
 
+### Lobby key slot machine
+
+A KEY SLOT cabinet stands at the back-left of the lobby (`SLOT_MACHINE_POS`).
+It costs 1 key per spin and opens from a click, a nearby `F` press, the
+proximity prompt, or the lobby `🎰 KEY SLOT` link. While the panel is open,
+`F` spins; elsewhere near the machine `F` opens the panel, and away from it
+`F` keeps normal quick-melee behavior.
+
+- weighted outcomes: 6% weapon, 6% +3 keys, 12% +2 keys, 24% +1 key, 52%
+  nothing
+- a weapon outcome unlocks a random still-locked gun or melee; if the arsenal
+  is complete it pays +3 keys instead
+- payouts use `saveProgression()`, so the key badge, quest panel, weapon
+  pickers and slot panel stay in sync
+- entering any match closes the slot panel and hides the proximity prompt
+
 ### Settings and controls
 
 `#settings` (⚙ button or `P` by default) contains sensitivity, scope
@@ -255,4 +271,5 @@ Then open `http://127.0.0.1:8731/index.html`.
 `serve.py` sends `Cache-Control: no-store`, so edits always show up (plain
 `python3 -m http.server` lets the browser cache `game.js`/`style.css`).
 
-In game, press **Right Shift** for the debug console (stats, logs, fly mode, JS prompt).
+In game, press **Right Shift** for the debug console (stats, logs, fly mode,
+key grants, JS prompt).

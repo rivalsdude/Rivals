@@ -72,7 +72,11 @@ button { border: 0; border-radius: 9px; padding: 13px 28px; background: linear-g
 .dbg-flybtn.on { color: #04202b; background: #6cd9ff; border-color: #6cd9ff; font-weight: 700; }
 .dbg-flybtn { min-width: 40px; }
 .dbg-flylabel { display: flex; align-items: center; gap: 5px; color: #7590b3; font-size: 9px; letter-spacing: .08em; }
-#dbgFlySpeed { width: 54px; padding: 2px 4px; color: #eaf9ff; background: #0d1526; border: 1px solid rgba(120,180,255,.3); border-radius: 4px; font-family: inherit; font-size: 11px; }
+#dbgFlySpeed, #dbgKeyAmount { width: 54px; padding: 2px 4px; color: #eaf9ff; background: #0d1526; border: 1px solid rgba(120,180,255,.3); border-radius: 4px; font-family: inherit; font-size: 11px; }
+#dbgKeyAmount { width: 62px; }
+.dbg-keybtn { color: #ffd45c; border-color: rgba(255,212,92,.45); }
+.dbg-keybtn:hover { background: #2a2412; }
+#dbgKeyTotal { color: #ffd45c; }
 .dbg-tip { margin-left: auto; color: #4f6484; font-size: 9px; letter-spacing: .04em; }
 body.dbg-open #game canvas, body.dbg-open { cursor: default; }
 #debugAuth { position: fixed; left: 16px; top: 16px; z-index: 61; display: none; flex-direction: column; gap: 8px; width: min(320px, calc(100vw - 32px)); padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: #d6f4ff; background: rgba(5,9,20,.96); border: 1px solid rgba(92,214,255,.45); border-radius: 10px; box-shadow: 0 18px 50px rgba(0,0,0,.65); pointer-events: auto; text-shadow: none; }
@@ -234,8 +238,8 @@ body.match-open #leaveMatch { display:block; }
 .duel-pickers .weapon-icons { grid-template-columns:repeat(auto-fill,minmax(72px,1fr)); }
 .duel-pickers .weapon-card { min-height:72px; }
 .duel-pickers .weapon-card svg { width:32px; height:20px; }
-#progressPanel, #leaderboardPanel { display:none; position:fixed; inset:0; z-index:97; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 40%, rgba(28,51,111,.72), rgba(3,5,14,.95) 66%); backdrop-filter:blur(5px); padding:20px; }
-#progressPanel.open, #leaderboardPanel.open { display:flex; }
+#progressPanel, #leaderboardPanel, #gamblePanel { display:none; position:fixed; inset:0; z-index:97; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 40%, rgba(28,51,111,.72), rgba(3,5,14,.95) 66%); backdrop-filter:blur(5px); padding:20px; }
+#progressPanel.open, #leaderboardPanel.open, #gamblePanel.open { display:flex; }
 .progress-keys { display:flex; align-items:center; gap:8px; font-size:11px; letter-spacing:.14em; color:#9fb0dd; font-weight:800; }
 .progress-keys b { color:#ffd45c; font-size:22px; letter-spacing:0; }
 #questReset { margin-left:auto; font-size:9px; color:#6b7896; letter-spacing:.06em; }
@@ -284,3 +288,34 @@ body.match-open #leaveMatch { display:block; }
 .bind-key.capturing { color:#04202b; background:#6cd9ff; border-color:#6cd9ff; }
 #settings { max-height:calc(100vh - 140px); overflow-y:auto; width:290px; }
 #settings h2 { position:sticky; top:0; background:rgba(9,13,32,.98); padding-bottom:8px; }
+
+/* ---- lobby key slot machine ---- */
+#slotPrompt { display:none; position:fixed; left:50%; top:84px; transform:translateX(-50%); z-index:8; align-items:center; gap:8px; padding:9px 14px; border-radius:99px; border:1px solid rgba(255,212,92,.58); background:rgba(8,13,31,.92); color:#ffe9a6; font:inherit; font-size:10px; font-weight:800; letter-spacing:.1em; box-shadow:0 10px 30px rgba(0,0,0,.45), 0 0 22px rgba(255,212,92,.12); pointer-events:auto; cursor:pointer; }
+#slotPrompt.show { display:flex; }
+#slotPrompt > span { font-size:17px; line-height:1; }
+#slotPrompt b { padding:3px 7px; border-radius:5px; background:#ffd45c; color:#211802; font-size:9px; letter-spacing:.08em; }
+#slotPrompt:hover { background:#111c3c; border-color:#ffd45c; }
+.slot-card { width:min(560px,calc(100vw - 32px)) !important; max-height:92vh; overflow-y:auto; text-align:center; background:radial-gradient(circle at 50% 0%, rgba(66,49,111,.5), rgba(10,14,34,.97) 62%); border-color:rgba(255,212,92,.36); }
+.slot-card h2 { text-align:center; letter-spacing:.08em; }
+.slot-tagline { max-width:420px; margin:0 auto 10px; color:#aeb9d8 !important; }
+.slot-bank { justify-content:center; margin:0 0 14px; }
+.slot-bank span { color:#6b7896; font-size:9px; letter-spacing:.08em; }
+.slot-window { position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:9px; padding:12px; overflow:hidden; background:linear-gradient(180deg,#050916,#0b1329); border:2px solid #2a3b6b; border-radius:14px; box-shadow:inset 0 0 28px rgba(0,0,0,.82), 0 0 0 1px rgba(108,217,255,.1); }
+.slot-payline { position:absolute; left:8px; right:8px; top:50%; height:2px; pointer-events:none; background:linear-gradient(90deg,transparent,rgba(255,212,92,.7),transparent); }
+.slot-reel { position:relative; display:grid; place-items:center; height:104px; overflow:hidden; border:1px solid #243765; border-radius:9px; background:linear-gradient(180deg,#0d1835,#070d1d 60%,#0d1835); box-shadow:inset 0 0 18px rgba(0,0,0,.8); }
+.slot-reel span { display:block; font-size:48px; line-height:1; filter:drop-shadow(0 0 10px rgba(108,217,255,.35)); }
+.slot-reel.spinning span { animation:slotFlick .12s linear infinite; }
+@keyframes slotFlick { 0% { transform:translateY(-26px); opacity:.2; } 50% { opacity:1; } 100% { transform:translateY(26px); opacity:.2; } }
+.slot-window.win .slot-reel { border-color:rgba(108,217,255,.6); box-shadow:inset 0 0 20px rgba(108,217,255,.15), 0 0 15px rgba(108,217,255,.12); }
+.slot-window.jackpot .slot-reel { border-color:#ffd45c; box-shadow:inset 0 0 20px rgba(255,212,92,.2), 0 0 18px rgba(255,212,92,.25); animation:slotGlow .45s ease-in-out 3; }
+.slot-window.lose .slot-reel { opacity:.72; }
+@keyframes slotGlow { 50% { box-shadow:inset 0 0 24px rgba(255,212,92,.35), 0 0 30px rgba(255,212,92,.55); } }
+.slot-result { min-height:20px; margin:14px 0 6px; font-size:13px; font-weight:900; letter-spacing:.08em; color:#dbe6ff; }
+.slot-result.win { color:#7ee5ff; }
+.slot-result.jackpot { color:#ffd45c; text-shadow:0 0 18px rgba(255,212,92,.6); }
+.slot-result.lose { color:#ff8095; }
+.slot-actions { display:grid; grid-template-columns:1.4fr 1fr; gap:9px; margin:8px 0 12px; }
+#slotSpin { width:100%; padding:12px; font-size:13px; letter-spacing:.06em; }
+#slotSpin:disabled { opacity:.55; cursor:not-allowed; }
+.slot-actions .small-button { margin:0; padding:12px 8px; }
+.slot-odds { margin:0; font-size:8.5px; line-height:1.65; color:#7e8db1; letter-spacing:.04em; }
