@@ -53,7 +53,8 @@ const WEAPON_CATALOG=[
   {id:10,name:'WASP',short:'WASP',category:'secondary',slot:'SECONDARY',base:1,rate:110,mag:18,reserve:72,damage:{body:5,head:8},price:3,icon:'machinepistol',desc:'AUTO PISTOL'},
   {id:11,name:'KATANA',short:'KATANA',category:'melee',slot:'MELEE',base:4,rate:480,damage:{body:34,head:34},price:4,icon:'katana',desc:'QUICK DASH BLADE'},
   {id:12,name:'TITAN HAMMER',short:'HAMMER',category:'melee',slot:'MELEE',base:2,rate:820,damage:{body:46,head:52},price:5,icon:'hammer',desc:'SLOW DEVASTATION'},
-  {id:13,name:'GREATSWORD',short:'GREATSWORD',category:'melee',slot:'MELEE',base:4,rate:900,damage:{body:55,head:55},price:7,icon:'greatsword',desc:'HEAVY DASH CLEAVE'}
+  {id:13,name:'GREATSWORD',short:'GREATSWORD',category:'melee',slot:'MELEE',base:4,rate:900,damage:{body:55,head:55},price:7,icon:'greatsword',desc:'HEAVY DASH CLEAVE'},
+  {id:14,name:'RPG',short:'RPG',category:'primary',slot:'PRIMARY',base:6,rate:1100,mag:1,reserve:3,damage:{body:100,head:100},price:0,icon:'rpg',desc:'EXPLOSIVE ROCKETS',wheelOnly:true}
 ];
 const weapons=WEAPON_CATALOG;
 const WEAPON_BY_ID=new Map(weapons.map(weapon=>[weapon.id,weapon]));
@@ -72,7 +73,8 @@ const WEAPON_ICONS={
   katana:'<path d="M6 27l4 3L44 7l3-5-1 7L11 31z"/><path d="M8 24l4 4-4 3-4-2z"/>',
   hammer:'<path d="M9 28L26 9l3 3L13 31z"/><path d="M27 4h17l5 5-4 7H31l-5-4z"/>',
   grenade:'<path d="M25 9h14v4l3 3v10c0 4-4 6-10 6s-10-2-10-6V16l3-3z"/><path d="M31 4h6v5h-6z"/><path d="M37 6l7 4-2 3-7-4z"/>',
-  greatsword:'<path d="M10 27l5 4L47 5l4-3-1 6L14 31z"/><path d="M9 22l8 8-3 2-8-7z"/>'
+  greatsword:'<path d="M10 27l5 4L47 5l4-3-1 6L14 31z"/><path d="M9 22l8 8-3 2-8-7z"/>',
+  rpg:'<path d="M4 15l-3-4v14l3-4h26l5-3h12l5 3h8v4h-8l-5 3H30l-5-3H4z"/><path d="M31 8h7v5h-7z"/><path d="M20 18h5v9h-5z"/><path d="M46 12l12-6v20l-12-6z"/>'
 };
 function weaponIconSvg(name){return '<svg viewBox="0 0 64 32" aria-hidden="true">'+(WEAPON_ICONS[name]||WEAPON_ICONS.rifle)+'</svg>';}
 function weaponDef(id){return WEAPON_BY_ID.get(Number(id))||weapons[0];}
@@ -81,7 +83,7 @@ function resetAmmo(){player.ammo={};for(const def of weapons){if(def.mag)player.
 const player={pos:new THREE.Vector3(0,2.2,27), yaw:0, cameraYaw:0, avatarYaw:0, pitch:0, hp:100, blue:0, red:0, slot:0, meleeChoice:2, primaryChoice:0, secondaryChoice:1, utilityChoice:3, aimHold:false, aimKey:false, aimMode:'hold', invertY:false, reloading:false, reloadTime:0, reloadTotal:0, reloadSlot:0, walkPhase:0, walkBlend:0, sensitivity:1, scopeSensitivity:.5, ammo:{}, vertical:0, grounded:true, crouching:false, sliding:false, slideTime:0, slideCooldown:0, aiming:false, scytheCooldown:0, grenades:3, doubleJumpUsed:false, prevSlot:null, quickMeleeTimer:0, coyote:0, jumpBuffer:0, vx:0, vz:0, fly:false, flySpeed:14}; const weaponAnim={recoil:0,swing:0,throw:0,inspect:0,bolt:0}; resetAmmo(); camera.position.copy(player.pos);
 let gameMode='lobby';
 const single={active:false,difficulty:'easy',round:0,wins:0,losses:0,botIndex:0,roundOver:false,countdown:0,countdownShown:0,goFlash:0};
-function updateAmmoHud(){const def=weaponDef(player.slot);if(def.mag){const a=player.ammo[player.slot]||{mag:0,reserve:0};ammoText.textContent='CLIP '+a.mag+' / '+a.reserve;}else if(def.base===3)ammoText.textContent='AMMO '+player.grenades;else if(def.base===4)ammoText.textContent='DASH READY';else ammoText.textContent='CLOSE RANGE';}
+function updateAmmoHud(){const def=weaponDef(player.slot);if(def.base===6){const a=player.ammo[player.slot]||{mag:0,reserve:0};ammoText.textContent='ROCKETS '+a.mag+' / '+a.reserve;}else if(def.mag){const a=player.ammo[player.slot]||{mag:0,reserve:0};ammoText.textContent='CLIP '+a.mag+' / '+a.reserve;}else if(def.base===3)ammoText.textContent='AMMO '+player.grenades;else if(def.base===4)ammoText.textContent='DASH READY';else ammoText.textContent='CLOSE RANGE';}
 updateAmmoHud();
 // First-person weapon viewmodel: simple readable silhouettes that swap with the loadout.
 const weaponView=new THREE.Group(); weaponView.position.set(.42,-.38,-.72); camera.add(weaponView); scene.add(camera);
@@ -105,7 +107,10 @@ let weaponClip=null, weaponBolt=null, equippedWrap=null;
 function applyWrapTrim(base){
   if(!equippedWrap)return;
   const wrapColor=equippedWrap.color, trim=mat(wrapColor,wrapColor);
-  if(base===0||base===1||base===5){
+  if(base===6){
+    part(new THREE.CylinderGeometry(.215,.215,.16,12),trim,[0,.02,-1.1],[Math.PI/2,0,0]);
+    part(new THREE.BoxGeometry(.15,.06,.32),trim,[0,.25,-.55]);
+  }else if(base===0||base===1||base===5){
     part(new THREE.BoxGeometry(.36,.035,.42),trim,[0,.21,-.3]);
     part(new THREE.BoxGeometry(.03,.36,.08),trim,[.18,-.12,-.1]);
     part(new THREE.BoxGeometry(.03,.36,.08),trim,[-.18,-.12,-.1]);
@@ -120,7 +125,7 @@ function rebuildWeapon(){
   weaponClip=null;weaponBolt=null;
   while(weaponView.children.length)weaponView.remove(weaponView.children[0]);
   const def=weaponDef(player.slot),base=def.base;
-  weaponView.scale.setScalar(base===0?.72:base===5?.92:1);
+  weaponView.scale.setScalar(base===0?.72:base===5?.92:base===6?.94:1);
   if(base===0){
     // Stylized AK-like silhouette based on the reference: orange receiver/stock, dark barrel and curved magazine.
     part(new THREE.BoxGeometry(.34,.36,.62),rifleOrange,[0,.02,-.28]);
@@ -163,17 +168,28 @@ function rebuildWeapon(){
     part(new THREE.BoxGeometry(.2,.5,.25),rifleBlack,[0,-.27,.05],[.15,0,0]);
     weaponClip=part(new THREE.BoxGeometry(.12,.3,.18),rifleBlack,[0,-.2,-.3],[.2,0,0]);
     weaponBolt=part(new THREE.BoxGeometry(.08,.08,.3),rifleSteel,[.16,.04,-.15]);
+  }else if(base===6){
+    // Rocket launcher: fat tube, conical warhead and a top sight.
+    part(new THREE.CylinderGeometry(.19,.21,1.55,12),mat(0x38452f),[0,.02,-.72],[Math.PI/2,0,0]);
+    part(new THREE.CylinderGeometry(.24,.24,.2,12),rifleBlack,[0,.02,-1.53],[Math.PI/2,0,0]);
+    part(new THREE.CylinderGeometry(.23,.23,.12,12),rifleBlack,[0,.02,-.04],[Math.PI/2,0,0]);
+    part(new THREE.BoxGeometry(.13,.22,.52),rifleBlack,[0,-.24,-.58],[.08,0,0]);
+    part(new THREE.BoxGeometry(.17,.1,.34),rifleBlack,[0,.25,-.55]);
+    part(new THREE.BoxGeometry(.08,.16,.12),rifleSteel,[0,.36,-.42]);
+    part(new THREE.BoxGeometry(.14,.07,.2),accentMat,[0,.24,-.74]);
+    weaponClip=part(new THREE.ConeGeometry(.13,.46,10),mat(0xe7edf8),[0,.02,-1.45],[-Math.PI/2,0,0]);
   }else{
     part(new THREE.SphereGeometry(.17,12,8),mat(0x45516a),[0,0,-.25]);
     part(new THREE.BoxGeometry(.1,.3,.1),accentMat,[0,-.17,-.25]);
     part(new THREE.BoxGeometry(.08,.08,.22),mat(0x202536),[0,.06,-.44]);
   }
-  if(base===0||base===1||base===5)addWeaponHands();
+  if(base===0||base===1||base===5||base===6)addWeaponHands();
   if(weaponClip){weaponClip.userData.home=weaponClip.position.clone();weaponClip.userData.homeRot=weaponClip.rotation.clone();}
   if(weaponBolt){weaponBolt.userData.home=weaponBolt.position.clone();}
   if(base===0)muzzleLocal.set(0,.12,-2.12);
   else if(base===1)muzzleLocal.set(0,.06,-.9);
   else if(base===5)muzzleLocal.set(0,.08,-2.12);
+  else if(base===6)muzzleLocal.set(0,.02,-1.78);
   else if(base===2)muzzleLocal.set(.5,-.26,-.7);
   else if(base===4)muzzleLocal.set(0,.18,-1.05);
   else muzzleLocal.set(0,.1,-.6);
@@ -186,7 +202,7 @@ function updateAim(){ const base=weaponDef(player.slot).base; player.aiming=(pla
 function forceWeapon(id){
   const def=weaponDef(id);
   player.slot=def.id;player.aimHold=false;player.aimKey=false;player.reloading=false;updateAim();
-  weaponName.innerHTML=def.name+(def.base===0?' <span style="color:#6cd9ff">▰▰▰</span>':'');
+  weaponName.innerHTML=def.name+(def.base===0?' <span style="color:#6cd9ff">▰▰▰</span>':def.base===6?' <span style="color:#ff9a5c">🚀</span>':'');
   slotLabel.textContent=def.slot+' · '+def.short;
   updateAmmoHud();rebuildWeapon();
 }
@@ -234,7 +250,7 @@ function reloadWeapon(){
   const a=player.ammo[def.id];if(!a)return;
   if(a.mag>=a.max||a.reserve<=0){showMessage(a.reserve<=0?'NO RESERVE AMMO':'MAG FULL');return;}
   player.reloading=true;player.reloadSlot=def.id;
-  player.reloadTotal=def.base===1?.9:def.base===5?1.55:1.2;player.reloadTime=player.reloadTotal;
+  player.reloadTotal=def.base===1?.9:def.base===5?1.55:def.base===6?1.75:1.2;player.reloadTime=player.reloadTotal;
   playSound('reload');showMessage('RELOADING');
 }
 function animateWeaponClip(){
@@ -336,6 +352,13 @@ function buildGunModel(slot){
     gunPart(gun,new THREE.BoxGeometry(.11,.5,.06),tpGunSteel,0,.23,.72,[0,0,.35]);
     gunPart(gun,new THREE.ConeGeometry(.16,.5,3),tpGunSteel,0,.45,.98,[0,0,.45]);
     gunPart(gun,new THREE.BoxGeometry(.1,.12,.2),tpGunAccent,0,-.02,-.3);
+  }else if(slot===6){
+    gunPart(gun,new THREE.CylinderGeometry(.18,.2,1.45,12),mat(0x38452f),0,.02,.45,[Math.PI/2,0,0]);
+    gunPart(gun,new THREE.CylinderGeometry(.23,.23,.18,12),tpGunDark,0,.02,1.18,[Math.PI/2,0,0]);
+    gunPart(gun,new THREE.ConeGeometry(.15,.38,10),tpGunSteel,0,.02,1.42,[Math.PI/2,0,0]);
+    gunPart(gun,new THREE.BoxGeometry(.12,.24,.4),tpGunDark,0,-.24,.28,[.08,0,0]);
+    gunPart(gun,new THREE.BoxGeometry(.16,.1,.32),tpGunDark,0,.25,.32);
+    gunPart(gun,new THREE.BoxGeometry(.13,.06,.18),tpGunAccent,0,.24,.16);
   }else{
     // Assault rifle: the default silhouette for bots and rifle loadouts.
     gunPart(gun,new THREE.BoxGeometry(.17,.19,.72),tpGunSteel,0,.02,.08);
@@ -442,83 +465,163 @@ lobbyBox(5,5,1,-15,2.5,-6,0x253d75);lobbyBox(5,5,1,15,2.5,-6,0x253d75);lobbyBox(
 for(const x of [-12,12]){lobbyBox(2,9,2,x,4.5,-16,0x253d75);lobbyBox(2,9,2,x,4.5,16,0x253d75);lobbyBox(7,1.2,2,x/2,8.2,-16,0x2d4d8d,cyan);}
 for(let i=0;i<12;i++){const a=i*Math.PI/6;const rail=new THREE.Mesh(new THREE.BoxGeometry(5.2,.16,.16),mat(i%2?pink:cyan,i%2?pink:cyan));rail.position.set(Math.cos(a)*11,.9,Math.sin(a)*11);rail.rotation.y=-a; lobbyGroup.add(rail);}
 lobbyBox(12,6,.5,0,3,-21,0x1d315f);lobbyBox(10,.35,.3,0,6.4,-20.7,0x58dfff,cyan);lobbyBox(6,3,.4,0,2.2,-20.6,0x263f76);lobbyBox(12,6,.5,0,3,21,0x1d315f);lobbyBox(10,.35,.3,0,6.4,20.7,0xff6f91,pink);
-/* ---------------- lobby key slot machine ---------------- */
+/* ---------------- lobby prize wheel ---------------- */
 const SLOT_MACHINE_POS=new THREE.Vector3(-9.2,0,-13.2);
+const SLOT_COST=1;
+const SLOT_SPIN_MS=4200;
+const SLOT_WHEEL=[
+  {type:'rpg',label:'RPG',color:'#ff6a2a',text:'#210b02'},
+  {type:'blank',label:'X',color:'#2b3350',text:'#a8b2d4'},
+  {type:'jackpot',label:'+3',color:'#ffd45c',text:'#2a1c02'},
+  {type:'weapon',label:'GUN',color:'#36d9ff',text:'#061a24'},
+  {type:'blank',label:'X',color:'#2b3350',text:'#a8b2d4'},
+  {type:'keys2',label:'+2',color:'#5b8cff',text:'#07122e'},
+  {type:'blank',label:'X',color:'#2b3350',text:'#a8b2d4'},
+  {type:'keys1',label:'+1',color:'#4bf0a8',text:'#042016'},
+  {type:'blank',label:'X',color:'#2b3350',text:'#a8b2d4'},
+  {type:'keys1',label:'+1',color:'#9eff6c',text:'#102503'}
+];
+const SLOT_TABLE=[];
+for(const entry of SLOT_WHEEL){
+  const row=SLOT_TABLE.find(item=>item.type===entry.type);
+  if(row)row.weight+=10;else SLOT_TABLE.push({type:entry.type,weight:10});
+}
+const gamble={busy:false,spinStart:0,spinId:0,wheelRotation:0,wheelIndex:0,wheel3dStart:0,wheel3dTarget:0,lastType:'',lastText:'',lastKind:'',flashUntil:0,pending:null};
 const slotMachine=new THREE.Group();
 slotMachine.position.copy(SLOT_MACHINE_POS);
 slotMachine.rotation.y=Math.atan2(-SLOT_MACHINE_POS.x,-SLOT_MACHINE_POS.z);
 lobbyGroup.add(slotMachine);
-const slotReels=[];
-const slotSymbolFaces=[];
-function paintSlotFace(face,symbol){
-  if(!face||face.symbol===symbol)return;
-  face.symbol=symbol;
-  const context=face.canvas.getContext('2d');
-  context.clearRect(0,0,face.canvas.width,face.canvas.height);
+const slotWheel=new THREE.Group();
+slotWheel.position.set(0,3.55,.55);
+slotMachine.add(slotWheel);
+function paintWheelCanvas(canvas,size){
+  const context=canvas.getContext('2d');
+  const center=size/2,radius=size*.455;
+  context.clearRect(0,0,size,size);
+  // Babylon presents a plane's texture vertically flipped, so draw the whole
+  // wheel upside down and let the plane put it back the right way up.
   context.save();
-  // The adapter's billboard plane flips its UVs for readable text, so mirror
-  // the glyphs the same way the name-tag labels are pre-mirrored.
-  context.scale(-1,1);
-  context.textAlign='center';context.textBaseline='middle';
-  if(symbol==='✖'){
-    context.strokeStyle='#ff7b9c';
-    context.lineWidth=14;context.lineCap='round';
+  context.translate(0,size);
+  context.scale(1,-1);
+  const step=Math.PI*2/SLOT_WHEEL.length;
+  for(let i=0;i<SLOT_WHEEL.length;i++){
+    const start=-Math.PI/2-step/2+i*step;
+    const end=start+step;
     context.beginPath();
-    context.moveTo(-94,34);context.lineTo(-34,94);
-    context.moveTo(-34,34);context.lineTo(-94,94);
+    context.moveTo(center,center);
+    context.arc(center,center,radius,start,end);
+    context.closePath();
+    context.fillStyle=SLOT_WHEEL[i].color;
+    context.fill();
+    context.lineWidth=size*.006;
+    context.strokeStyle='rgba(20,26,44,.55)';
     context.stroke();
-  }else{
-    context.font='96px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
-    context.fillText(symbol,-64,70);
+    const mid=start+step/2;
+    context.save();
+    context.translate(center+Math.cos(mid)*radius*.63,center+Math.sin(mid)*radius*.63);
+    context.fillStyle=SLOT_WHEEL[i].text;
+    context.font='900 '+Math.round(size*.058)+'px Arial, sans-serif';
+    context.textAlign='center';
+    context.textBaseline='middle';
+    context.fillText(SLOT_WHEEL[i].label,0,0);
+    context.restore();
   }
+  context.beginPath();context.arc(center,center,radius,0,Math.PI*2);
+  context.lineWidth=size*.03;context.strokeStyle='#e8ebf4';context.stroke();
+  context.beginPath();context.arc(center,center,radius*.985,0,Math.PI*2);
+  context.lineWidth=size*.008;context.strokeStyle='#8b93aa';context.stroke();
+  context.beginPath();context.arc(center,center,size*.048,0,Math.PI*2);
+  context.fillStyle='#dfe3ec';context.fill();
+  context.lineWidth=size*.008;context.strokeStyle='#5c6478';context.stroke();
+  context.beginPath();context.arc(center,center,size*.017,0,Math.PI*2);
+  context.fillStyle='#4c5366';context.fill();
   context.restore();
-  face.texture.needsUpdate=true;
 }
 {
-  const part=(w,h,d,color,emissive,x,y,z)=>{
+  const part=(w,h,d,color,emissive,x,y,z,rotation=[0,0,0])=>{
     const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,emissive));
-    mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;slotMachine.add(mesh);return mesh;
+    mesh.position.set(x,y,z);
+    mesh.rotation.set(...rotation);
+    mesh.castShadow=true;
+    mesh.receiveShadow=true;
+    slotMachine.add(mesh);
+    return mesh;
   };
-  part(3.7,.55,1.95,0x0d1734,0,0,.28,0);
-  part(3.2,4.4,1.45,0x1a2550,0,0,2.75,0);
-  part(2.9,.22,1.55,0x2b3f79,0,0,5.02,0);
-  part(3.55,.9,1.6,0x231b46,purple,0,5.55,0);
-  part(2.88,1.55,.12,0x05080f,0,0,3.24,.72);
-  const reelColors=[cyan,pink,0xffd45c];
-  for(let i=0;i<3;i++){
-    const reel=part(.76,1.08,.08,0x080d1c,reelColors[i],(i-1)*.92,3.24,.8);
-    reel.userData.baseColor=reelColors[i];
-    slotReels.push(reel);
-    const face={canvas:document.createElement('canvas'),texture:null,symbol:''};
-    face.canvas.width=128;face.canvas.height=128;
-    face.texture=new THREE.CanvasTexture(face.canvas);
-    paintSlotFace(face,['🔑','🔫','✖'][i]);
-    const symbolSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:face.texture,transparent:true,depthWrite:false}));
-    symbolSprite.scale.set(.78,.78,1);
-    // Babylon billboards ignore their parent's rotation when positioning, so
-    // place each symbol in lobby space instead of parenting it to the rotated
-    // cabinet. Otherwise the icons drift off their reels.
-    const facePoint=slotMachine.localToWorld(new THREE.Vector3((i-1)*.92,3.24,1.16));
-    symbolSprite.position.copy(facePoint);
-    lobbyGroup.add(symbolSprite);
-    slotSymbolFaces.push(face);
+  // Light arcade stand, matching the reference prize wheel.
+  part(5.0,.36,2.7,0xd9dde8,0,0,.18,.15);
+  part(5.6,.16,3.0,0xa9b1c3,0,0,.04,.15);
+  part(4.0,.22,2.2,0xe8ebf3,0,0,.42,.35);
+  part(.55,4.9,.55,0xd9dde8,0,0,2.65,-.5);
+  part(1.1,.34,.9,0xc4cad8,0,0,5.05,-.5);
+  part(.18,1.45,.18,0xc4cad8,0,0,5.75,-.5);
+  for(const x of [-1.85,1.85]){
+    part(.42,3.0,.48,0xd9dde8,0,x,1.85,.1,[0,0,x<0?.16:-.16]);
+    part(.9,.22,.9,0xb9c0d0,0,x,.75,.1);
   }
-  part(.1,4.15,.09,0x2f5c94,cyan,-1.48,2.72,.73);
-  part(.1,4.15,.09,0x5a2b4a,pink,1.48,2.72,.73);
-  part(2.9,.1,.09,0x2f5c94,cyan,0,4.12,.73);
-  part(2.3,.78,.06,0x0a1124,0,0,1.35,.73);
-  part(.52,.09,.06,0x3c2d12,0xffd45c,0,1.48,.77);
-  const lever=new THREE.Group();
-  lever.position.set(1.72,2.52,.5);
-  lever.rotation.z=-.52;
-  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,1.28,10),mat(0x8594c4));
-  shaft.position.y=.64;shaft.castShadow=true;
-  const knob=new THREE.Mesh(new THREE.SphereGeometry(.18,12,8),mat(0xff4e86,pink));
-  knob.position.y=1.32;knob.castShadow=true;
-  lever.add(shaft,knob);
-  slotMachine.add(lever);
-  slotMachine.userData.lever=lever;
-  slotMachine.userData.reels=slotReels;
+  const axle=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,3.4,12),mat(0x7f879b));
+  axle.rotation.z=Math.PI/2;
+  axle.position.set(0,3.55,.35);
+  axle.castShadow=true;
+  slotMachine.add(axle);
+  const backDisc=new THREE.Mesh(new THREE.CylinderGeometry(2.05,2.05,.16,48),mat(0x2a3042));
+  backDisc.rotation.x=Math.PI/2;
+  backDisc.position.z=-.02;
+  backDisc.castShadow=true;
+  slotWheel.add(backDisc);
+  const canvas=document.createElement('canvas');
+  canvas.width=1024;canvas.height=1024;
+  paintWheelCanvas(canvas,1024);
+  const texture=new THREE.CanvasTexture(canvas);
+  const faceMaterial=new THREE.BABYLON.StandardMaterial('prizeWheelFace',THREE.bscene);
+  faceMaterial.diffuseTexture=texture.dynamic;
+  faceMaterial.emissiveTexture=texture.dynamic;
+  faceMaterial.opacityTexture=texture.dynamic;
+  faceMaterial.diffuseTexture.hasAlpha=true;
+  faceMaterial.useAlphaFromDiffuseTexture=true;
+  faceMaterial.disableLighting=true;
+  faceMaterial.backFaceCulling=false;
+  faceMaterial.specularColor=new THREE.BABYLON.Color3(0,0,0);
+  const face=THREE.BABYLON.MeshBuilder.CreatePlane('prizeWheelFace',{width:3.9,height:3.9,sideOrientation:THREE.BABYLON.Mesh.DOUBLESIDE},THREE.bscene);
+  face.material=faceMaterial;
+  face.position.z=.1;
+  face.parent=slotWheel.babylon;
+  face.isPickable=false;
+  slotWheel.userData.face=face;
+  slotWheel.userData.texture=texture;
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(2.0,.12,10,64),mat(0xe4e7ef));
+  rim.rotation.x=Math.PI/2;
+  rim.position.z=.12;
+  rim.castShadow=true;
+  slotWheel.add(rim);
+  const innerRim=new THREE.Mesh(new THREE.TorusGeometry(1.86,.035,8,64),mat(0x7f879b));
+  innerRim.rotation.x=Math.PI/2;
+  innerRim.position.z=.16;
+  slotWheel.add(innerRim);
+  for(let i=0;i<20;i++){
+    const angle=i*Math.PI*2/20;
+    const peg=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mat(0x4a5165));
+    peg.position.set(Math.cos(angle)*2.0,Math.sin(angle)*2.0,.2);
+    peg.castShadow=true;
+    slotWheel.add(peg);
+  }
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.18,20),mat(0xdfe3ec));
+  hub.rotation.x=Math.PI/2;
+  hub.position.z=.24;
+  slotWheel.add(hub);
+  const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.22,16),mat(0x4c5366));
+  hubCap.rotation.x=Math.PI/2;
+  hubCap.position.z=.28;
+  slotWheel.add(hubCap);
+  // Red pointer at the top, like the reference wheel.
+  const pointer=new THREE.Mesh(new THREE.ConeGeometry(.24,.7,4),mat(0xe33b3b,0xff5a5a));
+  pointer.position.set(0,5.86,.6);
+  pointer.rotation.z=Math.PI;
+  pointer.rotation.y=Math.PI/4;
+  pointer.castShadow=true;
+  slotMachine.add(pointer);
+  const pointerMount=new THREE.Mesh(new THREE.BoxGeometry(.34,.32,.2),mat(0x2a3042));
+  pointerMount.position.set(0,6.12,.55);
+  slotMachine.add(pointerMount);
   const signCanvas=document.createElement('canvas');
   signCanvas.width=512;signCanvas.height=128;
   const signCtx=signCanvas.getContext('2d');
@@ -527,17 +630,18 @@ function paintSlotFace(face,symbol){
   signCtx.textAlign='center';
   signCtx.save();
   signCtx.scale(-1,1);
-  signCtx.fillStyle='#ffd45c';signCtx.font='900 58px Arial, sans-serif';signCtx.fillText('KEY SLOT',-256,70);
-  signCtx.fillStyle='#9fdcff';signCtx.font='800 20px Arial, sans-serif';signCtx.fillText('1 KEY PER SPIN',-256,104);
+  signCtx.fillStyle='#ffd45c';signCtx.font='900 54px Arial, sans-serif';signCtx.fillText('PRIZE WHEEL',-256,64);
+  signCtx.fillStyle='#9fdcff';signCtx.font='800 20px Arial, sans-serif';signCtx.fillText('1 KEY PER SPIN · RPG 10%',-256,101);
   signCtx.restore();
   const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(signCanvas),transparent:true,depthWrite:false}));
   sign.scale.set(4,1,1);
-  sign.position.set(SLOT_MACHINE_POS.x,6.3,SLOT_MACHINE_POS.z);
+  sign.position.set(SLOT_MACHINE_POS.x,6.55,SLOT_MACHINE_POS.z);
   lobbyGroup.add(sign);
   const slotGlow=new THREE.PointLight(0xffd45c,4.5,13);
   slotGlow.position.set(0,4.4,1.5);
   slotMachine.add(slotGlow);
   slotMachine.userData.glow=slotGlow;
+  slotMachine.userData.wheel=slotWheel;
 }
 const slotPromptElement=document.getElementById('slotPrompt');
 const lobbyAvatar=new THREE.Group();const avatarLegMat=mat(0x20283c);const avatarLeftLeg=new THREE.Mesh(new THREE.BoxGeometry(.27,.85,.34),avatarLegMat);avatarLeftLeg.position.set(-.23,.43,0);const avatarRightLeg=new THREE.Mesh(new THREE.BoxGeometry(.27,.85,.34),avatarLegMat);avatarRightLeg.position.set(.23,.43,0);const avatarBody=new THREE.Mesh(new THREE.BoxGeometry(1,1.35,.65),mat(0x41a9d8));avatarBody.position.y=1.4;const avatarArmMat=mat(0x41a9d8);const avatarLeftArm=new THREE.Mesh(new THREE.BoxGeometry(.25,.95,.32),avatarArmMat);avatarLeftArm.position.set(-.63,1.4,0);const avatarRightArm=new THREE.Mesh(new THREE.BoxGeometry(.25,.95,.32),avatarArmMat);avatarRightArm.position.set(.63,1.4,0);const avatarHead=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.7),mat(0xf0c2ae));avatarHead.position.y=2.05;const avatarFace=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.035),mat(0x18284c,cyan));avatarFace.position.set(0,2.08,-.365);lobbyAvatar.add(avatarLeftLeg,avatarRightLeg,avatarBody,avatarLeftArm,avatarRightArm,avatarHead,avatarFace);lobbyGroup.add(lobbyAvatar);const lobbyLight=new THREE.HemisphereLight(0xeaf2ff,0x4564a1,3.2);lobbyGroup.add(lobbyLight);const lobbySun=new THREE.DirectionalLight(0xffffff,4);lobbySun.position.set(-10,22,8);lobbySun.castShadow=true;lobbyGroup.add(lobbySun);player.pos.set(0,2.2,6);
@@ -628,6 +732,7 @@ function enterRange(){
   player.sliding=false;player.crouching=false;
   resetAmmo();player.grenades=3;
   rangeStats.destroyed=0;rangeStats.hits=0;
+  clearProjectiles();
   clearDecals();
   rangeTargets.forEach(target=>{target.alive=true;target.hp=target.maxHp;target.respawn=0;target.group.visible=true;});
   forceWeapon(player.primaryChoice);
@@ -726,6 +831,7 @@ function startGame(mode){
   // mode with several enemies. Anything else falls back to the lobby.
   if((mode==='arena'||mode==='battleground')&&!duel.active){enterLobby();return;}
   gameMode=mode;
+  clearProjectiles();
   cpu.active=false;cpu.over=false;cpu.mode='';cpu.playerDown=false;
   if(mode==='single'){single.round=1;single.wins=0;single.losses=0;single.botIndex=0;}
   else{single.countdown=0;single.goFlash=0;hideCountdown();}
@@ -918,6 +1024,7 @@ function startCpuMode(mode){
   single.active=false;single.countdown=0;single.goFlash=0;
   hideCountdown();
   gameMode=mode;
+  clearProjectiles();
   cpu.active=true;cpu.mode=mode;cpu.over=false;cpu.playerDown=false;cpu.respawn=0;cpu.invuln=0;
   cpu.score.blue=0;cpu.score.red=0;cpu.kills=0;cpu.deaths=0;cpu.wave=0;cpu.waveTimer=0;cpu.gunLevel=0;cpu.reportTimer=0;cpu.result=false;
   document.body.classList.add('match-open');
@@ -1392,6 +1499,188 @@ function hitBot(){
   }
 }
 function throwGrenade(){ if(player.grenades<=0){showMessage('NO GRENADES');return;} player.grenades--;updateAmmoHud(); const grenade=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),mat(0x4a556e)); grenade.position.copy(camera.position); scene.add(grenade); const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation); const start=grenade.position.clone(); let t=0; const fly=()=>{t+=.035; grenade.position.copy(start).addScaledVector(dir,Math.min(t,1)*13);grenade.position.y-=Math.max(0,t-0.3)*2;if(t<1){requestAnimationFrame(fly);}else{for(const b of bots){if(!b.alive||b.root.position.distanceTo(grenade.position)>=7)continue;if(isCpuMode()&&cpu.mode==='tdm'&&b.team==='blue')continue;const killed=damageBot(b,50);showHit(50,killed?'kill':'body');}scene.remove(grenade);showMessage('GRENADE!');}};fly(); }
+/* ---------------- RPG rockets + explosions ---------------- */
+const ROCKET_SPEED=34, ROCKET_RANGE=82, ROCKET_BLAST=7.2;
+const projectiles=[];
+function markRocketEffect(mesh){
+  mesh.userData.effect=true;
+  mesh.castShadow=true;
+  if(mesh.babylon)mesh.babylon.isPickable=false;
+  return mesh;
+}
+function rocketHitAt(from,to){
+  const delta=to.clone().sub(from);
+  const distance=delta.length();
+  if(distance<.01)return null;
+  const ray=new THREE.Raycaster(from,delta.normalize(),0,distance);
+  ray.camera=camera;
+  const hits=ray.intersectObjects(scene.children,true);
+  for(const hit of hits){
+    if(!hit.object||isViewmodelObject(hit.object))continue;
+    if(hit.object.userData.decal||hit.object.userData.effect)continue;
+    if(!isVisibleWorldObject(hit.object))continue;
+    // Name tags and other overlays must not stop a rocket.
+    if(hit.object.material?.transparent)continue;
+    const bot=findBotByObject(hit.object);
+    if(bot){
+      if(!bot.alive)continue;
+      if(isCpuMode()&&cpu.mode==='tdm'&&bot.team==='blue')continue;
+      return {hit,bot,remote:null,rangeTarget:null};
+    }
+    const remote=findRemoteByObject(hit.object);
+    if(remote&&remote.group.visible)return {hit,bot:null,remote,rangeTarget:null};
+    const rangeTarget=findRangeTargetByObject(hit.object);
+    if(rangeTarget&&rangeTarget.alive)return {hit,bot:null,remote:null,rangeTarget};
+    return {hit,bot:null,remote:null,rangeTarget:null,wall:true};
+  }
+  return null;
+}
+function spawnExplosion(point){
+  if(document.hidden)return;
+  const group=new THREE.Group();
+  group.position.copy(point);
+  scene.add(group);
+  const coreMat=new THREE.MeshBasicMaterial({color:0xffe0a6,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
+  const core=new THREE.Mesh(new THREE.SphereGeometry(.55,12,10),coreMat);
+  group.add(core);
+  const shellMat=new THREE.MeshBasicMaterial({color:0xff6a2a,transparent:true,opacity:.62,blending:THREE.AdditiveBlending,depthWrite:false});
+  const shell=new THREE.Mesh(new THREE.SphereGeometry(.95,14,10),shellMat);
+  group.add(shell);
+  const ringMat=new THREE.MeshBasicMaterial({color:0xffb35c,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,.1,8,32),ringMat);
+  ring.rotation.x=Math.PI/2;
+  group.add(ring);
+  const light=new THREE.PointLight(0xff7a2e,24,26);
+  group.add(light);
+  spawnImpactSparks({point,normal:new THREE.Vector3(0,1,0)},0xffc15c);
+  const started=performance.now();
+  const step=()=>{
+    const t=Math.min(1,(performance.now()-started)/650);
+    const ease=1-Math.pow(1-t,2);
+    core.scale.setScalar(.6+ease*3.2);
+    shell.scale.setScalar(.8+ease*2.6);
+    ring.scale.setScalar(.4+ease*3.4);
+    coreMat.opacity=.95*(1-t);
+    shellMat.opacity=.62*(1-t);
+    ringMat.opacity=.8*(1-t);
+    light.intensity=24*(1-t);
+    if(t>=1){
+      scene.remove(group);
+      coreMat.dispose();shellMat.dispose();ringMat.dispose();
+      return;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function explodeRocket(projectile,point){
+  scene.remove(projectile.group);
+  spawnExplosion(point);
+  playSound('explosion');
+  net.send({t:'boom',p:[point.x,point.y,point.z]});
+  if(gameMode==='lobby')return;
+  const radius=ROCKET_BLAST;
+  const damageAt=distance=>Math.round(30+70*Math.max(0,1-distance/radius));
+  // CPU bots and the single-player opponent.
+  for(const b of bots){
+    if(!b.alive||!b.root.visible)continue;
+    if(isCpuMode()&&cpu.mode==='tdm'&&b.team==='blue')continue;
+    const center=b.root.position.clone();center.y+=1.2;
+    const distance=point.distanceTo(center);
+    if(distance>radius)continue;
+    const damage=damageAt(distance);
+    const killed=damageBot(b,damage);
+    recordStat('hits');
+    showHit(damage,killed?'kill':'body');
+    if(killed)showKillMarker();
+  }
+  // Range targets take splash damage too.
+  if(gameMode==='range'){
+    for(const target of rangeTargets){
+      if(!target.alive)continue;
+      const center=target.group.position.clone();center.y+=1.6;
+      if(point.distanceTo(center)>radius)continue;
+      const damage=damageAt(point.distanceTo(center));
+      const destroyed=damageRangeTarget(target,damage);
+      recordStat('hits');
+      showHit(damage,destroyed?'kill':'body');
+      if(destroyed)showKillMarker();
+    }
+  }
+  // Remote players own their HP, so the shooter reports each blast hit.
+  for(const remote of remotePlayers.values()){
+    if(!remote.group.visible||remote.mode!==gameMode)continue;
+    const center=remote.group.position.clone();center.y+=1.2;
+    const distance=point.distanceTo(center);
+    if(distance>radius)continue;
+    const damage=damageAt(distance);
+    net.send({t:'hit',to:remote.id,damage,name:netName});
+    recordStat('hits');
+    showHit(damage,'body');
+  }
+}
+function fireRocket(){
+  const from=muzzleWorldPosition();
+  const direction=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation).normalize();
+  const group=new THREE.Group();
+  group.position.copy(from);
+  const body=markRocketEffect(new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.5,10),mat(0x3b465c)));
+  body.rotation.x=Math.PI/2;
+  group.add(body);
+  const nose=markRocketEffect(new THREE.Mesh(new THREE.ConeGeometry(.1,.26,10),mat(0xff6a2a,0xff6a2a)));
+  nose.rotation.x=-Math.PI/2;
+  nose.position.z=-.36;
+  group.add(nose);
+  for(const angle of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+    const fin=markRocketEffect(new THREE.Mesh(new THREE.BoxGeometry(.02,.22,.22),mat(0x1b2233)));
+    fin.position.set(Math.cos(angle)*.12,Math.sin(angle)*.12,.24);
+    fin.rotation.z=angle;
+    group.add(fin);
+  }
+  const flameMat=new THREE.MeshBasicMaterial({color:0xffc15c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
+  const flame=new THREE.Mesh(new THREE.ConeGeometry(.1,.42,8),flameMat);
+  flame.rotation.x=Math.PI/2;
+  flame.position.z=.45;
+  group.add(flame);
+  group.rotation.set(Math.asin(direction.y),Math.atan2(-direction.x,-direction.z),0);
+  scene.add(group);
+  projectiles.push({group,direction,speed:ROCKET_SPEED,age:0,traveled:0,maxRange:ROCKET_RANGE,flame,flameMat});
+  playSound('rocket');
+}
+function updateProjectiles(dt){
+  for(let i=projectiles.length-1;i>=0;i--){
+    const projectile=projectiles[i];
+    projectile.age+=dt;
+    const step=Math.min(projectile.speed*dt,projectile.maxRange-projectile.traveled);
+    if(step<=0){
+      explodeRocket(projectile,projectile.group.position.clone());
+      projectiles.splice(i,1);
+      continue;
+    }
+    const from=projectile.group.position.clone();
+    const to=from.clone().addScaledVector(projectile.direction,step);
+    const hit=rocketHitAt(from,to);
+    if(hit){
+      const point=hit.hit&&hit.hit.point?hit.hit.point.clone():to;
+      explodeRocket(projectile,point);
+      projectiles.splice(i,1);
+      continue;
+    }
+    projectile.group.position.copy(to);
+    projectile.traveled+=step;
+    if(projectile.flame)projectile.flame.scale.setScalar(.8+Math.sin(performance.now()*.035)*.18);
+    if(projectile.traveled>=projectile.maxRange||projectile.age>=3){
+      explodeRocket(projectile,to);
+      projectiles.splice(i,1);
+    }
+  }
+}
+function clearProjectiles(){
+  while(projectiles.length){
+    const projectile=projectiles.pop();
+    scene.remove(projectile.group);
+  }
+}
 const TRACER_PLAYER=0xfff2a8,TRACER_ENEMY=0xff6b4a;
 function muzzleWorldPosition(){
   weaponView.updateWorldMatrix(true,false);
@@ -1512,6 +1801,14 @@ function useWeapon(){
   if(def.base===3){weaponAnim.throw=1;throwGrenade();return;}
   if(def.base===4||def.base===2){weaponAnim.swing=1.2;playSound('swing');hitBot();return;}
   const a=player.ammo[def.id];if(!a)return;
+  if(def.base===6){
+    if(a.mag<=0){playSound('dry');reloadWeapon();return;}
+    a.mag--;updateAmmoHud();recordStat('shots');
+    weaponAnim.recoil=1.45;
+    fireRocket();
+    if(a.mag<=0)reloadWeapon();
+    return;
+  }
   if(a.mag<=0){playSound('dry');reloadWeapon();return;}
   a.mag--;updateAmmoHud();recordStat('shots');playSound('shot',{base:def.base});
   if(a.mag<=0)reloadWeapon();
@@ -1620,7 +1917,7 @@ addEventListener('mouseup',e=>{
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.target&&e.target.id==='dbgInput')return;if(e.code==='KeyV'&&!e.repeat&&gameMode!=='lobby'){weaponAnim.inspect=1.35;showMessage('INSPECT');}});
 function applySlidePose(dt,pose){const k=Math.min(1,dt*14);const slide=pose>0;const walk=slide?0:player.walkBlend;const swing=Math.sin(player.walkPhase)*walk;const bob=Math.abs(Math.sin(player.walkPhase))*.05*walk;const approach=(object,property,target)=>{object[property]+=(target-object[property])*k;};approach(avatarBody.position,'y',slide?.78:1.4+bob);approach(avatarBody.rotation,'x',slide?1.12:0);approach(avatarBody.rotation,'z',slide?0:swing*.06);approach(avatarHead.position,'y',slide?1.1:2.05+bob);approach(avatarHead.position,'z',slide?-.58:0);approach(avatarFace.position,'y',slide?1.13:2.08+bob);approach(avatarFace.position,'z',slide?-.94:-.365);approach(avatarLeftArm.position,'x',slide?-.58:-.63);approach(avatarLeftArm.position,'y',slide?.58:1.4);approach(avatarLeftArm.position,'z',slide?-.42:0);approach(avatarLeftArm.rotation,'x',slide?1.28:-swing*.6);approach(avatarRightArm.position,'x',slide?.5:.63);approach(avatarRightArm.position,'y',slide?.7:1.4);approach(avatarRightArm.position,'z',slide?-.72:0);approach(avatarRightArm.rotation,'x',slide?1.42:swing*.6);approach(avatarLeftLeg.position,'y',slide?.38:.43);approach(avatarLeftLeg.position,'z',slide?.48:0);approach(avatarLeftLeg.rotation,'x',slide?1.38:swing*.7);approach(avatarLeftLeg.rotation,'z',slide?.16:0);approach(avatarRightLeg.position,'y',slide?.3:.43);approach(avatarRightLeg.position,'z',slide?.62:0);approach(avatarRightLeg.rotation,'x',slide?1.48:-swing*.7);approach(avatarRightLeg.rotation,'z',slide?-.18:0);}
-function updateLobby(dt){document.querySelector('.hud').classList.add('lobby');const moving=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown;const sprinting=keys.ShiftLeft||keys.ShiftRight;player.cameraYaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*2.4;player.slideCooldown=Math.max(0,player.slideCooldown-dt);if(keys.KeyC&&moving&&sprinting&&!player.sliding&&player.slideCooldown<=0){player.sliding=true;player.slideTime=.65;player.slideCooldown=1.05;}let speed=sprinting?11:7;if(player.sliding){speed=15;player.slideTime-=dt;if(player.slideTime<=0||!moving||!sprinting)player.sliding=false;}player.crouching=player.sliding||(keys.KeyC&&!moving);if(player.crouching&&!player.sliding)speed=4;const moveLobby=new THREE.Vector3((keys.KeyD?1:0)-(keys.KeyA?1:0),0,((keys.KeyS||keys.ArrowDown)?1:0)-((keys.KeyW||keys.ArrowUp)?1:0));if(moveLobby.lengthSq()){moveLobby.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),player.cameraYaw);player.pos.addScaledVector(moveLobby,dt*speed);const want=Math.atan2(-moveLobby.x,-moveLobby.z);let diff=((want-player.avatarYaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;player.avatarYaw+=diff*Math.min(1,dt*10);}player.vertical-=22*dt;player.pos.y+=player.vertical*dt;if(player.pos.y<=2.2){player.pos.y=2.2;player.vertical=0;player.grounded=true;}player.pos.x=Math.max(-22,Math.min(22,player.pos.x));player.pos.z=Math.max(-22,Math.min(22,player.pos.z));const slotDx=player.pos.x-SLOT_MACHINE_POS.x,slotDz=player.pos.z-SLOT_MACHINE_POS.z,slotDistance=Math.hypot(slotDx,slotDz);if(slotDistance<2.15){const nx=slotDistance?slotDx/slotDistance:1,nz=slotDistance?slotDz/slotDistance:0;player.pos.x=SLOT_MACHINE_POS.x+nx*2.15;player.pos.z=SLOT_MACHINE_POS.z+nz*2.15;}if(moveLobby.lengthSq()&&!player.sliding)player.walkPhase+=dt*speed*1.6;player.walkBlend+=(((moving&&!player.sliding)?1:0)-player.walkBlend)*Math.min(1,dt*10);const pose=player.sliding?1:0;applySlidePose(dt,pose);lobbyAvatar.position.set(player.pos.x,player.pos.y-2.2,player.pos.z);lobbyAvatar.rotation.y=player.avatarYaw;weaponView.visible=false;const behind=new THREE.Vector3(0,3.4+(player.crouching?-.4:0),6.5).applyAxisAngle(new THREE.Vector3(0,1,0),player.cameraYaw);camera.position.copy(player.pos).add(behind);camera.lookAt(player.pos.x,player.pos.y-.7,player.pos.z);
+function updateLobby(dt){document.querySelector('.hud').classList.add('lobby');const moving=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown;const sprinting=keys.ShiftLeft||keys.ShiftRight;player.cameraYaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*2.4;player.slideCooldown=Math.max(0,player.slideCooldown-dt);if(keys.KeyC&&moving&&sprinting&&!player.sliding&&player.slideCooldown<=0){player.sliding=true;player.slideTime=.65;player.slideCooldown=1.05;}let speed=sprinting?11:7;if(player.sliding){speed=15;player.slideTime-=dt;if(player.slideTime<=0||!moving||!sprinting)player.sliding=false;}player.crouching=player.sliding||(keys.KeyC&&!moving);if(player.crouching&&!player.sliding)speed=4;const moveLobby=new THREE.Vector3((keys.KeyD?1:0)-(keys.KeyA?1:0),0,((keys.KeyS||keys.ArrowDown)?1:0)-((keys.KeyW||keys.ArrowUp)?1:0));if(moveLobby.lengthSq()){moveLobby.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),player.cameraYaw);player.pos.addScaledVector(moveLobby,dt*speed);const want=Math.atan2(-moveLobby.x,-moveLobby.z);let diff=((want-player.avatarYaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;player.avatarYaw+=diff*Math.min(1,dt*10);}player.vertical-=22*dt;player.pos.y+=player.vertical*dt;if(player.pos.y<=2.2){player.pos.y=2.2;player.vertical=0;player.grounded=true;}player.pos.x=Math.max(-22,Math.min(22,player.pos.x));player.pos.z=Math.max(-22,Math.min(22,player.pos.z));const slotDx=player.pos.x-SLOT_MACHINE_POS.x,slotDz=player.pos.z-SLOT_MACHINE_POS.z,slotDistance=Math.hypot(slotDx,slotDz);if(slotDistance<2.7){const nx=slotDistance?slotDx/slotDistance:1,nz=slotDistance?slotDz/slotDistance:0;player.pos.x=SLOT_MACHINE_POS.x+nx*2.7;player.pos.z=SLOT_MACHINE_POS.z+nz*2.7;}if(moveLobby.lengthSq()&&!player.sliding)player.walkPhase+=dt*speed*1.6;player.walkBlend+=(((moving&&!player.sliding)?1:0)-player.walkBlend)*Math.min(1,dt*10);const pose=player.sliding?1:0;applySlidePose(dt,pose);lobbyAvatar.position.set(player.pos.x,player.pos.y-2.2,player.pos.z);lobbyAvatar.rotation.y=player.avatarYaw;weaponView.visible=false;const behind=new THREE.Vector3(0,3.4+(player.crouching?-.4:0),6.5).applyAxisAngle(new THREE.Vector3(0,1,0),player.cameraYaw);camera.position.copy(player.pos).add(behind);camera.lookAt(player.pos.x,player.pos.y-.7,player.pos.z);
   const nearSlot=Math.hypot(player.pos.x-SLOT_MACHINE_POS.x,player.pos.z-SLOT_MACHINE_POS.z)<5.4;
   const slotPanelEl=document.getElementById('gamblePanel');
   const slotOpen=(slotPanelEl&&slotPanelEl.classList.contains('open'))||document.getElementById('start').classList.contains('choosing');
@@ -1631,23 +1928,14 @@ function updateLobby(dt){document.querySelector('.hud').classList.add('lobby');c
     const leverTarget=gamble.busy?-.52+Math.max(0,Math.sin((slotNow-gamble.spinStart)*.01))*1.05:-.52;
     lever.rotation.z+=(leverTarget-lever.rotation.z)*Math.min(1,dt*14);
   }
-  for(let i=0;i<slotReels.length;i++){
-    const reel=slotReels[i];
-    let faceSymbol=gamble.lastSymbols[i]||SLOT_SYMBOLS.blank;
+  const wheel3d=slotMachine.userData.wheel;
+  if(wheel3d){
     if(gamble.busy){
-      if(i<gamble.locked)faceSymbol=gamble.pending?gamble.pending.symbols[i]:SLOT_SYMBOLS.blank;
-      else faceSymbol=[SLOT_SYMBOLS.key,SLOT_SYMBOLS.gun,SLOT_SYMBOLS.blank][(Math.floor(slotNow/90)+i)%3];
-    }
-    paintSlotFace(slotSymbolFaces[i],faceSymbol);
-    if(gamble.busy&&i>=gamble.locked){
-      reel.material.emissive=[cyan,pink,0xffd45c][(Math.floor(slotNow/90)+i)%3];
-      reel.scale.y=1+Math.sin(slotNow*.03+i)*.06;
-    }else if(gamble.flashUntil>slotNow){
-      reel.material.emissive=gamble.lastType==='blank'?0x3a2438:0xffd45c;
-      reel.scale.y+=(1-reel.scale.y)*Math.min(1,dt*10);
+      const t=Math.min(1,(slotNow-gamble.spinStart)/(SLOT_SPIN_MS+180));
+      const ease=1-Math.pow(1-t,4);
+      wheel3d.rotation.z=gamble.wheel3dStart+(gamble.wheel3dTarget-gamble.wheel3dStart)*ease;
     }else{
-      reel.material.emissive=reel.userData.baseColor;
-      reel.scale.y+=(1-reel.scale.y)*Math.min(1,dt*10);
+      wheel3d.rotation.z=gamble.wheel3dTarget;
     }
   }
   const slotGlowLight=slotMachine.userData.glow;
@@ -1700,6 +1988,7 @@ function aimbotAim(dt){
   player.pitch+=(wantPitch-player.pitch)*k;
 }
 function update(dt){
+  updateProjectiles(dt);
   animateWeaponClip();
   if(weaponAnim.inspect>0){
     weaponAnim.inspect=Math.max(0,weaponAnim.inspect-dt);
@@ -1761,7 +2050,7 @@ function update(dt){
   if(player.sliding){player.slideTime-=dt;if(player.slideTime<=0||!sprinting)player.sliding=false;}
   player.crouching=player.sliding||(crouchKey&&!player.sliding&&!sprinting);
   // Weapon weight: sniper slowest, fists fastest, AR/handgun slightly slow, grenade normal.
-  const weaponWeight={0:.92,1:.94,2:1.14,3:1,4:1,5:.78};
+  const weaponWeight={0:.92,1:.94,2:1.14,3:1,4:1,5:.78,6:.8};
   let speed=player.fly?player.flySpeed:8*(weaponWeight[player.slot]??1);
   if(!player.fly){
     if(sprinting)speed*=1.5;
@@ -1898,7 +2187,8 @@ function playSound(name,options={}){
     else if(name==='swing')noiseBurst(.09,.12,1200);
     else if(name==='impact')noiseBurst(.05,.12,900);
     else if(name==='jump')tone(340,.08,'sine',.1,180);
-    else if(name==='explosion'){noiseBurst(.38,.5,500);tone(70,.35,'sawtooth',.3,-30);}
+    else if(name==='rocket'){noiseBurst(.22,.38,650);tone(90,.4,'sawtooth',.22,160);}
+    else if(name==='explosion'){noiseBurst(.48,.58,420);tone(62,.42,'sawtooth',.32,-30);}
     else if(name==='ui')tone(660,.035,'sine',.07);
     else if(name==='unlock'){tone(520,.08,'triangle',.12);tone(780,.1,'triangle',.12,0,.09);tone(1040,.16,'triangle',.12,0,.18);}
     else if(name==='slotTick')tone(1250,.03,'square',.05,-300);
@@ -1914,17 +2204,6 @@ addEventListener('keydown',()=>initSound(),{once:true});
 /* PROGRESSION: daily quests, keys, chests, wraps, lifetime stats      */
 /* ================================================================== */
 const PROGRESS_KEY='beathim-progress-v1';
-const SLOT_COST=1;
-const SLOT_SYMBOLS={key:'🔑',gun:'🔫',blank:'✖'};
-const SLOT_TABLE=[
-  {type:'weapon',weight:6},
-  {type:'jackpot',weight:6},
-  {type:'keys2',weight:12},
-  {type:'keys1',weight:24},
-  {type:'blank',weight:52}
-];
-const gamble={busy:false,spinStart:0,spinId:0,locked:0,lastType:'',lastText:'',lastKind:'',lastSymbols:['🔑','🔫','✖'],flashUntil:0,pending:null};
-let slotCycleTimer=0;
 const WRAPS=[
   {id:'cyan',name:'NEON CYAN',color:0x36d9ff},
   {id:'ember',name:'EMBER',color:0xff6b3d},
@@ -1970,7 +2249,7 @@ function loadProgression(){
 }
 let progression=loadProgression();
 function saveProgression(){writeLocal(PROGRESS_KEY,JSON.stringify(progression));}
-function ownedWeapon(id){const def=weaponDef(id);return !def.price||progression.unlocks.weapons.includes(def.id);}
+function ownedWeapon(id){const def=weaponDef(id);return (!def.price&&!def.wheelOnly)||progression.unlocks.weapons.includes(def.id);}
 function ownedWrap(id){return progression.unlocks.wraps.includes(id);}
 function wrapDef(id){return WRAPS.find(wrap=>wrap.id===id)||WRAPS[0];}
 function equippedWrapDef(){return progression.wrap?wrapDef(progression.wrap):null;}
@@ -2046,7 +2325,7 @@ function openChest(kind){
   const cost=kind==='weapon'?4:2;
   if(progression.keys<cost){progressMessage('NOT ENOUGH KEYS · NEED '+cost+' 🔑');playSound('dry');return;}
   if(kind==='weapon'){
-    const pool=weapons.filter(def=>def.price>0&&!ownedWeapon(def.id));
+    const pool=weapons.filter(def=>def.price>0&&!def.wheelOnly&&!ownedWeapon(def.id));
     if(!pool.length){progressMessage('ALL WEAPONS ALREADY UNLOCKED');return;}
     progression.keys-=cost;
     const reward=pool[Math.floor(Math.random()*pool.length)];
@@ -2066,6 +2345,7 @@ function openChest(kind){
 }
 function tryUnlockWeapon(id){
   const def=weaponDef(id);
+  if(def.wheelOnly){lobbyStatus(def.name+' IS A PRIZE WHEEL JACKPOT · 10%');playSound('dry');return;}
   if(!def.price){return;}
   if(progression.keys<def.price){lobbyStatus(def.name+' LOCKED · NEED '+def.price+' KEYS');playSound('dry');return;}
   progression.keys-=def.price;
@@ -2073,7 +2353,7 @@ function tryUnlockWeapon(id){
   saveProgression();updateKeyBadge();renderWeaponPickers();playSound('unlock');
   lobbyStatus('UNLOCKED '+def.name);
 }
-/* ---------------- lobby key slot ---------------- */
+/* ---------------- lobby prize wheel ---------------- */
 function nearSlotMachine(){
   return Math.hypot(player.pos.x-SLOT_MACHINE_POS.x,player.pos.z-SLOT_MACHINE_POS.z)<5.4;
 }
@@ -2090,17 +2370,20 @@ function closeSlotPanel(){
   if(panel)panel.classList.remove('open');
   if(slotPromptElement)slotPromptElement.classList.remove('show');
 }
-function shuffleSlotSymbols(list){
-  const copy=[...list];
-  for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const swap=copy[i];copy[i]=copy[j];copy[j]=swap;}
-  return copy;
-}
-function slotOutcomeSymbols(type){
-  if(type==='weapon')return [SLOT_SYMBOLS.gun,SLOT_SYMBOLS.gun,SLOT_SYMBOLS.gun];
-  if(type==='jackpot')return [SLOT_SYMBOLS.key,SLOT_SYMBOLS.key,SLOT_SYMBOLS.key];
-  if(type==='keys2')return shuffleSlotSymbols([SLOT_SYMBOLS.key,SLOT_SYMBOLS.key,SLOT_SYMBOLS.blank]);
-  if(type==='keys1')return shuffleSlotSymbols([SLOT_SYMBOLS.key,SLOT_SYMBOLS.blank,SLOT_SYMBOLS.blank]);
-  return [SLOT_SYMBOLS.blank,SLOT_SYMBOLS.blank,SLOT_SYMBOLS.blank];
+function buildWheelDom(){
+  const wheel=document.getElementById('prizeWheel');
+  if(!wheel||wheel.dataset.ready==='1')return;
+  wheel.dataset.ready='1';
+  const step=360/SLOT_WHEEL.length;
+  const stops=SLOT_WHEEL.map((entry,index)=>entry.color+' '+(index*step)+'deg '+((index+1)*step)+'deg');
+  wheel.style.background='conic-gradient(from '+(-step/2)+'deg, '+stops.join(',')+')';
+  wheel.innerHTML=SLOT_WHEEL.map((entry,index)=>{
+    const angle=index*step;
+    return '<span class="wheel-label" style="--angle:'+angle+'deg;--counter:-'+angle+'deg;color:'+entry.text+'">'+entry.label+'</span>';
+  }).join('')+Array.from({length:20},(_,index)=>{
+    const angle=index*18;
+    return '<i class="wheel-peg" style="--angle:'+angle+'deg"></i>';
+  }).join('');
 }
 function rollSlotOutcome(){
   const total=SLOT_TABLE.reduce((sum,entry)=>sum+entry.weight,0);
@@ -2111,24 +2394,25 @@ function rollSlotOutcome(){
   }
   return 'blank';
 }
-function setSlotReels(symbols){
-  document.querySelectorAll('#slotWindow .slot-reel').forEach((reel,index)=>{
-    reel.classList.remove('spinning');
-    const symbol=reel.querySelector('span');
-    if(symbol)symbol.textContent=symbols[index]||SLOT_SYMBOLS.blank;
-  });
+function pickWheelIndex(type){
+  const options=[];
+  SLOT_WHEEL.forEach((entry,index)=>{if(entry.type===type)options.push(index);});
+  return options.length?options[Math.floor(Math.random()*options.length)]:0;
 }
 function setSlotResult(text,kind=''){
   const result=document.getElementById('slotResult');
   if(result){result.textContent=text;result.className='slot-result'+(kind?' '+kind:'');}
-  const windowEl=document.getElementById('slotWindow');
-  if(windowEl){
-    windowEl.classList.remove('win','jackpot','lose');
-    if(kind)windowEl.classList.add(kind);
+  const stage=document.getElementById('slotWindow');
+  if(stage){
+    stage.classList.remove('win','jackpot','lose','rpg');
+    if(kind)stage.classList.add(kind);
   }
 }
 function renderSlotPanel(){
   updateKeyBadge();
+  buildWheelDom();
+  const wheel=document.getElementById('prizeWheel');
+  if(wheel)wheel.style.transform='rotate('+gamble.wheelRotation+'deg)';
   const spinner=document.getElementById('slotSpin');
   if(gamble.busy){
     const result=document.getElementById('slotResult');
@@ -2136,16 +2420,27 @@ function renderSlotPanel(){
     if(spinner){spinner.disabled=true;spinner.textContent='SPINNING…';}
     return;
   }
-  setSlotReels(gamble.lastSymbols);
-  setSlotResult(gamble.lastText||(progression.keys<SLOT_COST?'NEED 1 KEY · EARN KEYS FROM DAILY QUESTS':'PULL THE LEVER TO PLAY'),gamble.lastKind);
+  setSlotResult(gamble.lastText||(progression.keys<SLOT_COST?'NEED 1 KEY · EARN KEYS FROM DAILY QUESTS':'SPIN THE WHEEL FOR A PRIZE'),gamble.lastKind);
   if(spinner){
     spinner.disabled=progression.keys<SLOT_COST;
     spinner.textContent=progression.keys<SLOT_COST?'NEED 1 KEY':'SPIN · 1 🔑';
   }
 }
 function applySlotPayout(type){
+  if(type==='rpg'){
+    if(!ownedWeapon(14)){
+      progression.unlocks.weapons.push(14);
+      saveProgression();updateKeyBadge();renderProgressPanel();renderWeaponPickers();
+      playSound('slotJackpot');
+      return {text:'RPG UNLOCKED · FIRE BOMBS',kind:'rpg'};
+    }
+    progression.keys+=3;
+    saveProgression();updateKeyBadge();renderProgressPanel();
+    playSound('slotJackpot');
+    return {text:'RPG OWNED · +3 KEYS',kind:'win'};
+  }
   if(type==='weapon'){
-    const pool=weapons.filter(def=>def.price>0&&!ownedWeapon(def.id));
+    const pool=weapons.filter(def=>def.price>0&&!def.wheelOnly&&!ownedWeapon(def.id));
     if(pool.length){
       const reward=pool[Math.floor(Math.random()*pool.length)];
       progression.unlocks.weapons.push(reward.id);
@@ -2180,17 +2475,12 @@ function applySlotPayout(type){
   return {text:'NOTHING · THE HOUSE WINS',kind:'lose'};
 }
 function finishSlotSpin(type){
-  const symbols=gamble.pending?gamble.pending.symbols:slotOutcomeSymbols(type);
   gamble.busy=false;
-  gamble.locked=3;
   gamble.pending=null;
-  clearInterval(slotCycleTimer);
-  slotCycleTimer=0;
   const payout=applySlotPayout(type);
   gamble.lastType=type;
   gamble.lastText=payout.text;
   gamble.lastKind=payout.kind;
-  gamble.lastSymbols=symbols;
   gamble.flashUntil=performance.now()+1600;
   renderSlotPanel();
 }
@@ -2199,7 +2489,6 @@ function spinSlot(){
   if(progression.keys<SLOT_COST){
     gamble.lastText='NOT ENOUGH KEYS · CLAIM DAILY QUESTS';
     gamble.lastKind='lose';
-    gamble.lastSymbols=[SLOT_SYMBOLS.blank,SLOT_SYMBOLS.blank,SLOT_SYMBOLS.blank];
     gamble.flashUntil=performance.now()+900;
     renderSlotPanel();
     playSound('dry');
@@ -2208,7 +2497,6 @@ function spinSlot(){
   progression.keys-=SLOT_COST;
   saveProgression();updateKeyBadge();
   gamble.busy=true;
-  gamble.locked=0;
   gamble.spinStart=performance.now();
   gamble.spinId+=1;
   gamble.flashUntil=0;
@@ -2216,43 +2504,48 @@ function spinSlot(){
   gamble.lastText='';
   const spinId=gamble.spinId;
   const type=rollSlotOutcome();
-  const symbols=slotOutcomeSymbols(type);
-  gamble.pending={type,symbols};
-  const windowEl=document.getElementById('slotWindow');
-  if(windowEl)windowEl.classList.remove('win','jackpot','lose');
+  const index=pickWheelIndex(type);
+  gamble.wheelIndex=index;
+  const step=360/SLOT_WHEEL.length;
+  const jitter=(Math.random()-.5)*step*.52;
+  const currentRotation=((gamble.wheelRotation%360)+360)%360;
+  const targetRotation=(((-index*step+jitter)%360)+360)%360;
+  const delta=(targetRotation-currentRotation+360)%360;
+  gamble.wheelRotation+=360*6+delta;
+  buildWheelDom();
+  const wheel=document.getElementById('prizeWheel');
+  if(wheel)wheel.style.transform='rotate('+gamble.wheelRotation+'deg)';
+  const stage=document.getElementById('slotWindow');
+  if(stage)stage.classList.remove('win','jackpot','lose','rpg');
   const result=document.getElementById('slotResult');
   if(result){result.textContent='SPINNING…';result.className='slot-result';}
   const spinner=document.getElementById('slotSpin');
   if(spinner){spinner.disabled=true;spinner.textContent='SPINNING…';}
-  const reels=[...document.querySelectorAll('#slotWindow .slot-reel')];
-  reels.forEach(reel=>reel.classList.add('spinning'));
-  clearInterval(slotCycleTimer);
-  slotCycleTimer=setInterval(()=>{
-    if(!gamble.busy){clearInterval(slotCycleTimer);slotCycleTimer=0;return;}
-    const pool=[SLOT_SYMBOLS.key,SLOT_SYMBOLS.gun,SLOT_SYMBOLS.blank];
-    reels.forEach((reel,index)=>{
-      if(index<gamble.locked)return;
-      const symbol=reel.querySelector('span');
-      if(symbol)symbol.textContent=pool[Math.floor(Math.random()*pool.length)];
-    });
-  },70);
-  [0,1,2].forEach((_,index)=>{
-    setTimeout(()=>{
-      if(spinId!==gamble.spinId||!gamble.busy)return;
-      gamble.locked=Math.max(gamble.locked,index+1);
-      const reel=reels[index];
-      if(reel){
-        reel.classList.remove('spinning');
-        const symbol=reel.querySelector('span');
-        if(symbol)symbol.textContent=symbols[index];
-      }
-      playSound('slotTick');
-    },900+index*330);
-  });
+  // The 3D wheel on the stand mirrors the panel result.
+  const wheel3d=slotMachine.userData.wheel;
+  if(wheel3d){
+    const turn=Math.PI*2;
+    // The 3D wheel turns counter-clockwise, so subtract the jitter to line its
+    // result up with the panel wheel's clockwise offset from the pointer.
+    const targetAngle=(index*step-jitter)*Math.PI/180;
+    const currentAngle=wheel3d.rotation.z;
+    const offset=((targetAngle-currentAngle)%turn+turn)%turn;
+    gamble.wheel3dStart=currentAngle;
+    gamble.wheel3dTarget=currentAngle+turn*6+offset;
+  }
+  clearTimeout(gamble.tickTimer);
+  let tickDelay=70;
+  const tick=()=>{
+    if(spinId!==gamble.spinId||!gamble.busy)return;
+    playSound('slotTick');
+    tickDelay=Math.min(760,tickDelay*1.19);
+    gamble.tickTimer=setTimeout(tick,tickDelay);
+  };
+  tick();
   setTimeout(()=>{
     if(spinId!==gamble.spinId||!gamble.busy)return;
     finishSlotSpin(type);
-  },900+3*330+420);
+  },SLOT_SPIN_MS+180);
 }
 function renderProgressPanel(){
   updateKeyBadge();
@@ -2359,9 +2652,9 @@ function weaponCardHtml(def,selectedId,scope){
   const locked=!ownedWeapon(def.id);
   const selected=Number(selectedId)===def.id;
   const wrap=selected&&equippedWrap?'<span class="wc-wrap" style="--wrap:'+colorCss(equippedWrap.color)+'"></span>':'';
-  const tag=locked?'<span class="wc-price">UNLOCK '+def.price+' 🔑</span>':escapeHtml(def.desc);
-  return '<button type="button" class="weapon-card'+(selected?' selected':'')+(locked?' locked':'')+'" data-weapon="'+def.id+'" data-scope="'+scope+'" title="'+escapeHtml(def.name+' · '+def.desc)+'">'
-    +(locked?'<span class="wc-lock">🔒 '+def.price+'</span>':'')
+  const tag=locked?(def.wheelOnly?'<span class="wc-price">PRIZE WHEEL · 10%</span>':'<span class="wc-price">UNLOCK '+def.price+' 🔑</span>'):escapeHtml(def.desc);
+  return '<button type="button" class="weapon-card'+(selected?' selected':'')+(locked?' locked':'')+(def.wheelOnly?' wheel-prize':'')+'" data-weapon="'+def.id+'" data-scope="'+scope+'" title="'+escapeHtml(def.name+' · '+def.desc)+'">'
+    +(locked?(def.wheelOnly?'<span class="wc-lock">🎡 10%</span>':'<span class="wc-lock">🔒 '+def.price+'</span>'):'')
     +weaponIconSvg(def.icon)
     +'<span class="wc-name">'+escapeHtml(def.name)+'</span>'
     +'<span class="wc-tag">'+tag+'</span>'+wrap+'</button>';
@@ -2571,7 +2864,7 @@ function makeRemoteAvatar(color,name,tagColor=color){
   const gunRig=new THREE.Group();
   gunRig.position.set(.55,1.3,.45);
   const guns={};
-  for(const slot of [0,1,4,5]){
+  for(const slot of [0,1,4,5,6]){
     const model=buildGunModel(slot);
     model.visible=slot===0;
     guns[slot]=model;
@@ -2696,6 +2989,16 @@ function handleNetMessage(message){
     const to=new THREE.Vector3(message.e[0],message.e[1],message.e[2]);
     if(from.distanceToSquared(camera.position)>140*140)return;
     spawnBulletTracer(from,to,remote.skin||TRACER_ENEMY,.03);
+  }else if(message.t==='boom'){
+    if(!Array.isArray(message.p))return;
+    const remote=remotePlayers.get(message.from);
+    if(!remote||!remote.group.visible)return;
+    if(remote.mode!==gameMode)return;
+    if(gameMode!=='lobby'&&!(duel.active&&remote.id===duel.opponent))return;
+    const point=new THREE.Vector3(message.p[0],message.p[1],message.p[2]);
+    if(point.distanceToSquared(camera.position)>150*150)return;
+    spawnExplosion(point);
+    playSound('explosion');
   }else if(message.t==='duel-invite'){
     if(message.to!==net.id)return;
     if(duel.pending===message.from)return;
@@ -3006,6 +3309,7 @@ function enterLobby(){
   player.reloading=false;player.sliding=false;player.crouching=false;
   healthBarEl.style.width='100%';hpTextEl.textContent=100;
   weaponView.visible=false;
+  clearProjectiles();
   clearDecals();
   if(document.pointerLockElement)document.exitPointerLock();
   renderWeaponPickers();
@@ -3584,7 +3888,7 @@ renderProgressPanel();
 updateKeyBadge();
 updateBindsDisplay();
 
-window.BEATHIM={player,bots,scene,camera,keys,weapons,THREE,startGame,setWeapon,useWeapon,reloadWeapon,damageFor,damageBot,hitBot,blocked,scytheDash,dbg,dbgToggle,dbgSetFly,update,setFly:dbgSetFly,aimbot,remotePlayers,net,duel,single,profiles,muzzleWorldPosition,spawnBulletTracer,botHasLineOfSight,mode:()=>gameMode,netSkin:()=>netSkin,netName:()=>netName,inviteDuel,startDuel,enterLobby,renderLobbyList,progression,cpu,weaponDef,renderWeaponPickers,startCpuMode,enterRange,rangeTargets,rangeStats,decals,playSound,claimQuest,openChest,equipWrap,WRAPS,DAILY_QUESTS,gamble,spinSlot,openSlotPanel,closeSlotPanel,slotOutcomeSymbols,applySlotPayout,SLOT_MACHINE_POS};
+window.BEATHIM={player,bots,scene,camera,keys,weapons,THREE,startGame,setWeapon,useWeapon,reloadWeapon,damageFor,damageBot,hitBot,blocked,scytheDash,dbg,dbgToggle,dbgSetFly,update,setFly:dbgSetFly,aimbot,remotePlayers,net,duel,single,profiles,muzzleWorldPosition,spawnBulletTracer,botHasLineOfSight,mode:()=>gameMode,netSkin:()=>netSkin,netName:()=>netName,inviteDuel,startDuel,enterLobby,renderLobbyList,progression,cpu,weaponDef,renderWeaponPickers,startCpuMode,enterRange,rangeTargets,rangeStats,decals,playSound,claimQuest,openChest,equipWrap,WRAPS,DAILY_QUESTS,gamble,spinSlot,openSlotPanel,closeSlotPanel,applySlotPayout,SLOT_MACHINE_POS,SLOT_WHEEL,forceWeapon,fireRocket,projectiles};
 
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera);dbg.frames++;dbg.acc+=dt;if(dbg.acc>=.5){dbg.fps=dbg.frames/dbg.acc;dbg.frames=0;dbg.acc=0;}if(dbg.open)dbgRefresh();} loop();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});

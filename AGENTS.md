@@ -161,12 +161,18 @@ decals and impact sparks.
 
 ### Weapons, unlockables and clips
 
-`WEAPON_CATALOG` in `game.js` is the single source of truth for all 14 weapons
-and melees. Each entry has an `id` (0-13), a `base` archetype (rifle, pistol,
-fists, grenade, scythe, sniper), category, fire rate, magazine/reserve, damage,
-price in keys, icon and description. Unlockable guns and melees reuse a base
-archetype but keep their own stats, model trim and wrap.
+`WEAPON_CATALOG` in `game.js` is the single source of truth for all 15 weapons
+and melees. Each entry has an `id` (0-14), a `base` archetype (rifle, pistol,
+fists, grenade, scythe, sniper, rocket launcher), category, fire rate,
+magazine/reserve, damage, price in keys, icon and description. Unlockable guns
+and melees reuse a base archetype but keep their own stats, model trim and wrap.
 
+- the RPG (id 14) is a `wheelOnly` primary: its rocket flies forward, explodes
+  on the first solid hit, and deals 30-100 splash damage within 7.2 units.
+  Explosions damage bots, range targets and remote players, respect TDM friendly
+  fire, and are mirrored on other clients with `boom` messages
+- `wheelOnly` items show a 🎡 10% tag instead of a key price and are excluded
+  from the Weapon Chest; clicking one explains that it only comes from the wheel
 - the lobby and duel loadouts use icon cards generated from the catalog; the
   old `<select>` elements stay in the DOM as hidden `.legacy-select` data
   holders so the existing change handlers keep working
@@ -200,21 +206,24 @@ headshots, range).
 - profile saves include the loadout and settings; progression itself is shared
   by every profile in the browser
 
-### Lobby key slot machine
+### Lobby prize wheel
 
-A KEY SLOT cabinet stands at the back-left of the lobby (`SLOT_MACHINE_POS`).
+A PRIZE WHEEL stand sits at the back-left of the lobby (`SLOT_MACHINE_POS`).
 It costs 1 key per spin and opens from a click, a nearby `F` press, the
-proximity prompt, or the lobby `🎰 KEY SLOT` link. While the panel is open,
-`F` spins; elsewhere near the machine `F` opens the panel, and away from it
-`F` keeps normal quick-melee behavior.
+proximity prompt, or the lobby `🎡 PRIZE WHEEL` link. While the panel is open,
+`F` spins; elsewhere near the wheel `F` opens the panel, and away from it `F`
+keeps normal quick-melee behavior.
 
-- weighted outcomes: 6% weapon, 6% +3 keys, 12% +2 keys, 24% +1 key, 52%
-  nothing
+- the panel's `conic-gradient` wheel and the 3D wheel on the stand spin together
+  for 4.2s, easing to the same slice under the pointer
+- weighted outcomes: 10% RPG, 10% weapon, 10% +3 keys, 10% +2 keys, 20% +1 key,
+  40% nothing
+- an RPG outcome unlocks the RPG; once it is owned the slice pays +3 keys
 - a weapon outcome unlocks a random still-locked gun or melee; if the arsenal
   is complete it pays +3 keys instead
 - payouts use `saveProgression()`, so the key badge, quest panel, weapon
-  pickers and slot panel stay in sync
-- entering any match closes the slot panel and hides the proximity prompt
+  pickers and wheel panel stay in sync
+- entering any match closes the wheel panel and hides the proximity prompt
 
 ### Settings and controls
 
