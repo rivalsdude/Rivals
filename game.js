@@ -47,7 +47,7 @@ const WEAPON_CATALOG=[
   {id:4,name:'SCYTHE',short:'SCYTHE',category:'melee',slot:'MELEE',base:4,rate:650,damage:{body:25,head:25},price:0,icon:'scythe',desc:'DASH MELEE'},
   {id:5,name:'SNIPER',short:'SNIPER',category:'primary',slot:'PRIMARY',base:5,rate:900,mag:4,reserve:16,damage:{body:34,head:100},price:0,icon:'sniper',desc:'ONE-SHOT HEADS'},
   {id:6,name:'VIPER SMG',short:'VIPER',category:'primary',slot:'PRIMARY',base:0,rate:80,mag:32,reserve:128,damage:{body:6,head:9},price:3,icon:'smg',desc:'SPRAY & PRAY'},
-  {id:7,name:'TRIDENT BURST',short:'TRIDENT',category:'primary',slot:'PRIMARY',base:0,rate:260,mag:30,reserve:90,damage:{body:13,head:18},price:5,icon:'burst',desc:'HARD-HITTING AUTO'},
+  {id:7,name:'BURST RIFLE',short:'BURST',category:'primary',slot:'PRIMARY',base:0,rate:780,mag:30,reserve:90,damage:{body:13,head:18},price:5,icon:'burst',desc:'3-ROUND BURST',burst:{count:3,interval:90,cooldown:600}},
   {id:8,name:'BREACHER',short:'BREACHER',category:'primary',slot:'PRIMARY',base:0,rate:750,mag:6,reserve:30,damage:{body:36,head:48},price:6,icon:'shotgun',desc:'CLOSE-RANGE CANNON'},
   {id:9,name:'LONGSHOT DMR',short:'LONGSHOT',category:'primary',slot:'PRIMARY',base:5,rate:420,mag:8,reserve:40,damage:{body:26,head:60},price:8,icon:'dmr',desc:'SEMI-AUTO SCOUT'},
   {id:10,name:'WASP',short:'WASP',category:'secondary',slot:'SECONDARY',base:1,rate:110,mag:18,reserve:72,damage:{body:5,head:8},price:3,icon:'machinepistol',desc:'AUTO PISTOL'},
@@ -61,8 +61,8 @@ const WEAPON_BY_ID=new Map(weapons.map(weapon=>[weapon.id,weapon]));
 const WEAPON_CATEGORIES=[['primary','PRIMARY'],['secondary','SECONDARY'],['melee','MELEE'],['utility','UTILITY']];
 const WEAPON_ICONS={
   rifle:'<path d="M3 15h9l3-4h13l2 2h9l3 3v4h-6l-3 3h-5l-2-3h-3l-3 4H9l2-7H3z"/><path d="M32 11h5v4h-5z"/>',
-  smg:'<path d="M8 14h10l3-3h14l2 2h8l3 4v3h-5l-2 3h-6l-2-3h-5l-2 4h-4l1-6H8z"/><path d="M20 18h4v7h-4z"/>',
-  burst:'<path d="M4 16h8l2-4h15l2 2h10l3 3v4h-6l-2 3h-7l-2-3h-4l-3 4H9l2-6H4z"/><path d="M27 12h4v5h-4z"/><path d="M38 9h8v3h-8z"/>',
+  smg:'<path d="M3 12h3v10H3z"/><path d="M6 12h11v2H6z"/><path d="M6 19h11v2H6z"/><path d="M15 12h12l3-3h14l2 2h8l3 4v4h-6l-2 3h-6l-2-3h-6l-2 3h-5l2-7h-15z"/><path d="M20 22h5l-2 9h-5z"/><path d="M36 8h24v2H36z"/><path d="M49 7h3v5h-3z"/>',
+  burst:'<path d="M3 16h9l2-4h14l2 2h11l3 3v4h-7l-2 3h-7l-2-3h-4l-3 4H8l2-6H3z"/><path d="M23 6h7v2h-7z"/><path d="M23 8h2v6h-2z"/><path d="M28 8h2v6h-2z"/><path d="M32 6h7v2h-7z"/><path d="M32 8h2v6h-2z"/><path d="M37 8h2v6h-2z"/><path d="M42 13h11v4H42z"/>',
   shotgun:'<path d="M3 16h10l2-3h10l3 2h20l4 3v3H36l-2 3h-6l-2-3H17l-3 4H8l2-6H3z"/><path d="M24 15h8v3h-8z"/>',
   sniper:'<path d="M2 16h12l2-2h8l1-4h8v4h5l2-2h9l8 2v2h-9l-3 3h-8l-2 3h-5l-2-3H13l-3 4H5l2-5H2z"/><path d="M30 9h12v3H30z"/>',
   dmr:'<path d="M4 16h10l2-3h9l2-3h7v3h4l3-2h9l7 2v3h-8l-2 3h-9l-2 3h-6l-2-3H15l-3 4H7l2-6H4z"/><path d="M32 8h10v3H32z"/>',
@@ -70,7 +70,7 @@ const WEAPON_ICONS={
   machinepistol:'<path d="M11 11h19l3 3v5l-7 2-2 8h-6l-2-8h-2l-2 4H7l2-8h2z"/><path d="M28 14h9v4h-9z"/>',
   fist:'<path d="M16 13c0-2 3-2 3 0v-3c0-2 3-2 3 0v-1c0-2 3-2 3 0v1c0-2 3-2 3 0v9c0 7-4 10-9 10s-9-4-9-10v-5c0-2 3-2 3 0v3h3z"/>',
   scythe:'<path d="M8 28L26 8l2 2L11 31z"/><path d="M26 7c8-5 19-2 25 4-9-3-17-2-23 2z"/>',
-  katana:'<path d="M6 27l4 3L44 7l3-5-1 7L11 31z"/><path d="M8 24l4 4-4 3-4-2z"/>',
+  katana:'<path d="M17 20L44 6l4-4-2 7-26 14z"/><path d="M14 20l6 6-2 2-6-6z"/><path d="M15 27l4 3-12 6-1-3z"/>',
   hammer:'<path d="M9 28L26 9l3 3L13 31z"/><path d="M27 4h17l5 5-4 7H31l-5-4z"/>',
   grenade:'<path d="M25 9h14v4l3 3v10c0 4-4 6-10 6s-10-2-10-6V16l3-3z"/><path d="M31 4h6v5h-6z"/><path d="M37 6l7 4-2 3-7-4z"/>',
   greatsword:'<path d="M10 27l5 4L47 5l4-3-1 6L14 31z"/><path d="M9 22l8 8-3 2-8-7z"/>',
@@ -104,17 +104,25 @@ function addWeaponHands(){
   part(new THREE.BoxGeometry(.2,.08,.22),cuffTone,[-.3,-.71,-.14]);
 }
 let weaponClip=null, weaponBolt=null, equippedWrap=null;
-function applyWrapTrim(base){
+function applyWrapTrim(base,def){
   if(!equippedWrap)return;
   const wrapColor=equippedWrap.color, trim=mat(wrapColor,wrapColor);
-  if(base===6){
+  if(def&&def.id===7){
+    part(new THREE.BoxGeometry(.12,.025,.78),trim,[0,.538,-.47]);
+    part(new THREE.BoxGeometry(.03,.12,.32),trim,[.2,.04,-.42]);
+    part(new THREE.BoxGeometry(.03,.12,.32),trim,[-.2,.04,-.42]);
+  }else if(def&&def.id===6){
+    part(new THREE.BoxGeometry(.18,.03,.7),trim,[0,.3,-.32]);
+    part(new THREE.BoxGeometry(.03,.1,.5),trim,[.2,.04,-.3]);
+    part(new THREE.BoxGeometry(.03,.1,.5),trim,[-.2,.04,-.3]);
+  }else if(base===6){
     part(new THREE.CylinderGeometry(.215,.215,.16,12),trim,[0,.02,-1.1],[Math.PI/2,0,0]);
     part(new THREE.BoxGeometry(.15,.06,.32),trim,[0,.25,-.55]);
   }else if(base===0||base===1||base===5){
     part(new THREE.BoxGeometry(.36,.035,.42),trim,[0,.21,-.3]);
     part(new THREE.BoxGeometry(.03,.36,.08),trim,[.18,-.12,-.1]);
     part(new THREE.BoxGeometry(.03,.36,.08),trim,[-.18,-.12,-.1]);
-  }else if(base===4){
+  }else if(base===4&&(!def||def.id!==11)){
     part(new THREE.BoxGeometry(.15,.12,.16),trim,[0,-.26,-.2]);
     part(new THREE.BoxGeometry(.14,.05,.6),trim,[0,.28,-.45],[0,.25,0]);
   }else if(base===2){
@@ -126,7 +134,111 @@ function rebuildWeapon(){
   while(weaponView.children.length)weaponView.remove(weaponView.children[0]);
   const def=weaponDef(player.slot),base=def.base;
   weaponView.scale.setScalar(base===0?.72:base===5?.92:base===6?.94:1);
-  if(base===0){
+  if(def.id===11){
+    // Katana: straight silver blade, round dark tsuba and long navy grip.
+    const bladeMat=mat(0xd8dde5),guardMat=mat(0x15131d),gripMat=mat(0x1a2038),bandMat=mat(0x2b3352);
+    const katana=new THREE.Group();
+    const kp=(geometry,material,x,y,z,rotation=[0,0,0])=>{const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.rotation.set(...rotation);m.castShadow=true;katana.add(m);return m;};
+    kp(new THREE.BoxGeometry(.082,1.3,.026),bladeMat,0,.72,0);
+    const tip=kp(new THREE.ConeGeometry(.05,.22,4),bladeMat,0,1.48,0);
+    tip.scale.set(.82,1,.26);
+    kp(new THREE.BoxGeometry(.094,.085,.036),bandMat,0,.085,0);
+    kp(new THREE.CylinderGeometry(.125,.125,.03,18),guardMat,0,.025,0,[Math.PI/2,0,0]);
+    kp(new THREE.CylinderGeometry(.047,.043,.78,10),gripMat,0,-.4,0);
+    kp(new THREE.CylinderGeometry(.05,.05,.03,10),bandMat,0,-.05,0);
+    kp(new THREE.CylinderGeometry(.053,.049,.06,10),guardMat,0,-.79,0);
+    if(equippedWrap)kp(new THREE.CylinderGeometry(.056,.052,.16,10),mat(equippedWrap.color,equippedWrap.color),0,-.24,0);
+    katana.position.set(.18,-.45,-.86);
+    katana.rotation.set(-.1,-.2,.46);
+    katana.scale.setScalar(.88);
+    weaponView.add(katana);
+  }else if(def.id===7){
+    // Burst Rifle: matte-black carbine with an open rectangular carry frame and slotted brake.
+    const burstBody=mat(0x0b0e17),burstPanel=mat(0x1a2130),burstEdge=mat(0x2d3446),burstSteel=mat(0x3b4455);
+    part(new THREE.BoxGeometry(.36,.32,.92),burstBody,[0,.02,-.38]);
+    part(new THREE.BoxGeometry(.4,.34,.34),burstBody,[0,.05,-.96]);
+    part(new THREE.BoxGeometry(.34,.26,.16),burstEdge,[0,.05,-1.16]);
+    // Open rectangular top frame / carry handle, as in the reference.
+    part(new THREE.BoxGeometry(.17,.07,1.06),burstEdge,[0,.5,-.47]);
+    part(new THREE.BoxGeometry(.16,.32,.1),burstEdge,[0,.34,-.02]);
+    part(new THREE.BoxGeometry(.16,.32,.1),burstEdge,[0,.34,-.92]);
+    for(const side of [-1,1]){
+      part(new THREE.CylinderGeometry(.032,.032,.022,10),burstSteel,[side*.09,.47,.02],[0,0,Math.PI/2]);
+      part(new THREE.CylinderGeometry(.032,.032,.022,10),burstSteel,[side*.09,.47,-.9],[0,0,Math.PI/2]);
+    }
+    // Toothed top rail under the frame.
+    part(new THREE.BoxGeometry(.15,.035,.72),burstPanel,[0,.215,-.52]);
+    for(let i=0;i<8;i++)part(new THREE.BoxGeometry(.19,.028,.04),burstEdge,[0,.252,-.2-i*.09]);
+    // Slender barrel and slotted muzzle brake.
+    part(new THREE.CylinderGeometry(.048,.048,.86,10),burstBody,[0,.12,-1.66],[Math.PI/2,0,0]);
+    part(new THREE.CylinderGeometry(.085,.085,.12,10),burstSteel,[0,.12,-1.3],[Math.PI/2,0,0]);
+    part(new THREE.CylinderGeometry(.082,.075,.34,10),burstPanel,[0,.12,-2.1],[Math.PI/2,0,0]);
+    for(let i=0;i<3;i++)part(new THREE.CylinderGeometry(.092,.092,.028,10),burstBody,[0,.12,-2.02-i*.09],[Math.PI/2,0,0]);
+    part(new THREE.CylinderGeometry(.052,.052,.02,10),mat(0x04060b),[0,.12,-2.28],[Math.PI/2,0,0]);
+    part(new THREE.BoxGeometry(.3,.3,.34),burstBody,[0,.02,.22]);
+    part(new THREE.BoxGeometry(.34,.36,.12),burstPanel,[0,.02,.42]);
+    part(new THREE.BoxGeometry(.17,.42,.2),burstBody,[0,-.3,-.02],[-.22,0,0]);
+    part(new THREE.BoxGeometry(.22,.08,.3),burstEdge,[0,-.18,-.24]);
+    part(new THREE.BoxGeometry(.05,.24,.08),burstEdge,[0,-.3,-.38]);
+    const burstMag=new THREE.Group();
+    const magA=new THREE.Mesh(new THREE.BoxGeometry(.18,.26,.26),burstBody);magA.rotation.x=.08;burstMag.add(magA);
+    const magB=new THREE.Mesh(new THREE.BoxGeometry(.17,.24,.24),burstBody);magB.position.set(0,-.22,-.05);magB.rotation.x=.28;burstMag.add(magB);
+    const magC=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.2),burstPanel);magC.position.set(0,-.4,-.13);magC.rotation.x=.42;burstMag.add(magC);
+    burstMag.position.set(0,-.28,-.4);burstMag.rotation.set(.12,0,0);
+    weaponView.add(burstMag);weaponClip=burstMag;
+    for(const side of [-1,1]){
+      part(new THREE.BoxGeometry(.02,.18,.56),burstEdge,[side*.19,.04,-.42]);
+      part(new THREE.BoxGeometry(.025,.05,.05),burstPanel,[side*.2,.13,-.64]);
+      part(new THREE.BoxGeometry(.025,.05,.05),burstPanel,[side*.2,-.04,-.2]);
+      part(new THREE.BoxGeometry(.02,.12,.34),burstPanel,[side*.2,.06,-.8]);
+    }
+    weaponBolt=part(new THREE.BoxGeometry(.09,.06,.2),burstEdge,[.21,.12,-.12]);
+  }else if(def.id===6){
+    // Viper SMG: Vector-style block with a long top rail and skeleton stock.
+    const smgBody=mat(0x0c1019),smgPanel=mat(0x1c2230),smgSteel=mat(0x333b4a);
+    part(new THREE.BoxGeometry(.34,.3,1),smgBody,[0,.04,-.3]);
+    part(new THREE.BoxGeometry(.22,.06,1.15),smgSteel,[0,.26,-.32]);
+    for(let i=0;i<8;i++)part(new THREE.BoxGeometry(.24,.025,.05),smgPanel,[0,.3,-.82+i*.13]);
+    part(new THREE.BoxGeometry(.3,.28,.3),smgBody,[0,.04,-.9]);
+    part(new THREE.BoxGeometry(.2,.06,.42),smgSteel,[0,-.14,-.95]);
+    for(let i=0;i<4;i++)part(new THREE.BoxGeometry(.22,.02,.04),smgPanel,[0,-.18,-1.1+i*.1]);
+    part(new THREE.CylinderGeometry(.06,.06,.36,10),smgBody,[0,.1,-1.15],[Math.PI/2,0,0]);
+    part(new THREE.CylinderGeometry(.09,.08,.12,10),smgSteel,[0,.1,-1.36],[Math.PI/2,0,0]);
+    // Flip-up sights on the rail.
+    part(new THREE.BoxGeometry(.06,.12,.07),smgSteel,[0,.37,-.82]);
+    part(new THREE.BoxGeometry(.12,.1,.07),smgSteel,[0,.37,-.02]);
+    part(new THREE.BoxGeometry(.06,.06,.04),smgPanel,[0,.44,-.82]);
+    part(new THREE.BoxGeometry(.1,.04,.04),smgPanel,[0,.43,-.02]);
+    // Skeleton stock.
+    part(new THREE.BoxGeometry(.06,.06,.55),smgBody,[0,.2,.28]);
+    part(new THREE.BoxGeometry(.06,.06,.55),smgBody,[0,-.02,.28]);
+    part(new THREE.BoxGeometry(.08,.28,.08),smgPanel,[0,.09,.55]);
+    part(new THREE.BoxGeometry(.06,.1,.4),smgBody,[0,-.12,.1]);
+    // Grip and trigger guard.
+    part(new THREE.BoxGeometry(.17,.4,.2),smgBody,[0,-.28,-.02],[-.2,0,0]);
+    for(let i=0;i<3;i++)part(new THREE.BoxGeometry(.02,.3,.03),smgPanel,[0,-.28,.07+i*.04],[-.2,0,0]);
+    part(new THREE.BoxGeometry(.2,.06,.36),smgSteel,[0,-.17,-.22]);
+    part(new THREE.BoxGeometry(.05,.18,.06),smgSteel,[0,-.08,-.4]);
+    part(new THREE.BoxGeometry(.05,.18,.06),smgSteel,[0,-.08,-.05]);
+    // Long Vector magazine.
+    const smgMag=new THREE.Group();
+    for(let i=0;i<4;i++){
+      const seg=new THREE.Mesh(new THREE.BoxGeometry(.17-i*.005,.22,.22),i===3?smgPanel:smgBody);
+      seg.position.set(0,-i*.21,-i*.02);
+      seg.rotation.x=i*.06;
+      smgMag.add(seg);
+    }
+    smgMag.position.set(0,-.28,-.26);smgMag.rotation.set(.1,0,0);
+    weaponView.add(smgMag);weaponClip=smgMag;
+    // Side panels, bolts and charging handle.
+    for(const side of [-1,1]){
+      part(new THREE.BoxGeometry(.02,.18,.62),smgPanel,[side*.18,.04,-.3]);
+      part(new THREE.BoxGeometry(.025,.05,.05),smgSteel,[side*.19,.14,-.62]);
+      part(new THREE.BoxGeometry(.025,.05,.05),smgSteel,[side*.19,-.06,-.1]);
+      part(new THREE.BoxGeometry(.02,.1,.3),smgSteel,[side*.19,.02,-.82]);
+    }
+    weaponBolt=part(new THREE.BoxGeometry(.08,.06,.18),smgSteel,[-.2,.12,-.12]);
+  }else if(base===0){
     // Stylized AK-like silhouette based on the reference: orange receiver/stock, dark barrel and curved magazine.
     part(new THREE.BoxGeometry(.34,.36,.62),rifleOrange,[0,.02,-.28]);
     part(new THREE.BoxGeometry(.25,.27,.3),rifleSteel,[0,.02,-.68]);
@@ -186,20 +298,25 @@ function rebuildWeapon(){
   if(base===0||base===1||base===5||base===6)addWeaponHands();
   if(weaponClip){weaponClip.userData.home=weaponClip.position.clone();weaponClip.userData.homeRot=weaponClip.rotation.clone();}
   if(weaponBolt){weaponBolt.userData.home=weaponBolt.position.clone();}
-  if(base===0)muzzleLocal.set(0,.12,-2.12);
+  if(def.id===6)muzzleLocal.set(0,.1,-1.42);
+  else if(def.id===7)muzzleLocal.set(0,.12,-2.3);
+  else if(base===0)muzzleLocal.set(0,.12,-2.12);
   else if(base===1)muzzleLocal.set(0,.06,-.9);
   else if(base===5)muzzleLocal.set(0,.08,-2.12);
   else if(base===6)muzzleLocal.set(0,.02,-1.78);
+  else if(def.id===11)muzzleLocal.set(-.45,.75,-1.5);
   else if(base===2)muzzleLocal.set(.5,-.26,-.7);
   else if(base===4)muzzleLocal.set(0,.18,-1.05);
   else muzzleLocal.set(0,.1,-.6);
-  applyWrapTrim(base);
+  applyWrapTrim(base,def);
 }
 rebuildWeapon();
 const keys={}; let locked=false, shooting=false, lastShot=0; const bots=[];
+let burstQueue=[], burstLockUntil=0;
 const aimbot={enabled:false,target:'enemies',speed:8};
 function updateAim(){ const base=weaponDef(player.slot).base; player.aiming=(player.aimHold||player.aimKey)&&base!==2&&base!==3&&base!==4; document.querySelector('.hud').classList.toggle('aiming',player.aiming); }
 function forceWeapon(id){
+  cancelBurst();
   const def=weaponDef(id);
   player.slot=def.id;player.aimHold=false;player.aimKey=false;player.reloading=false;updateAim();
   weaponName.innerHTML=def.name+(def.base===0?' <span style="color:#6cd9ff">▰▰▰</span>':def.base===6?' <span style="color:#ff9a5c">🚀</span>':'');
@@ -370,6 +487,75 @@ function buildGunModel(slot){
     gunPart(gun,new THREE.BoxGeometry(.12,.12,.1),tpGunDark,0,.13,-.02);
     gunPart(gun,new THREE.BoxGeometry(.18,.04,.08),tpGunAccent,0,.13,.42);
   }
+  return gun;
+}
+function buildBurstGunModel(){
+  const gun=new THREE.Group();
+  gunPart(gun,new THREE.BoxGeometry(.26,.26,.8),tpGunDark,0,.02,.05);
+  gunPart(gun,new THREE.BoxGeometry(.3,.28,.3),tpGunDark,0,.02,.55);
+  gunPart(gun,new THREE.BoxGeometry(.32,.22,.1),tpGunSteel,0,.02,.74);
+  // Open rectangular carry frame on top.
+  gunPart(gun,new THREE.BoxGeometry(.15,.06,.84),tpGunDark,0,.4,0);
+  gunPart(gun,new THREE.BoxGeometry(.14,.26,.09),tpGunDark,0,.27,-.38);
+  gunPart(gun,new THREE.BoxGeometry(.14,.26,.09),tpGunDark,0,.27,.38);
+  for(const side of [-1,1]){
+    gunPart(gun,new THREE.CylinderGeometry(.03,.03,.02,8),tpGunSteel,side*.078,.37,-.38,[0,0,Math.PI/2]);
+    gunPart(gun,new THREE.CylinderGeometry(.03,.03,.02,8),tpGunSteel,side*.078,.37,.38,[0,0,Math.PI/2]);
+  }
+  gunPart(gun,new THREE.BoxGeometry(.14,.03,.68),tpGunSteel,0,.17,.0);
+  for(let i=0;i<7;i++)gunPart(gun,new THREE.BoxGeometry(.17,.025,.04),tpGunDark,0,.2,-.28+i*.09);
+  gunPart(gun,new THREE.CylinderGeometry(.065,.065,.9,10),tpGunDark,0,.06,1,[Math.PI/2,0,0]);
+  gunPart(gun,new THREE.CylinderGeometry(.11,.1,.22,10),tpGunSteel,0,.06,1.45,[Math.PI/2,0,0]);
+  gunPart(gun,new THREE.BoxGeometry(.24,.24,.32),tpGunDark,0,.02,-.42);
+  gunPart(gun,new THREE.BoxGeometry(.28,.3,.1),tpGunSteel,0,.02,-.62);
+  gunPart(gun,new THREE.BoxGeometry(.16,.32,.18),tpGunDark,0,-.2,-.12,[-.2,0,0]);
+  gunPart(gun,new THREE.BoxGeometry(.18,.28,.2),tpGunDark,0,-.28,.18,[-.18,0,0]);
+  gunPart(gun,new THREE.BoxGeometry(.16,.2,.18),tpGunDark,0,-.47,.24,[-.34,0,0]);
+  for(const side of [-1,1]){
+    gunPart(gun,new THREE.BoxGeometry(.02,.14,.5),tpGunSteel,side*.14,.04,.05);
+    gunPart(gun,new THREE.BoxGeometry(.03,.05,.05),tpGunAccent,side*.15,.12,-.1);
+  }
+  return gun;
+}
+function buildSmgGunModel(){
+  const gun=new THREE.Group();
+  gunPart(gun,new THREE.BoxGeometry(.24,.24,.8),tpGunDark,0,.02,.1);
+  gunPart(gun,new THREE.BoxGeometry(.16,.05,1),tpGunSteel,0,.2,.05);
+  for(let i=0;i<8;i++)gunPart(gun,new THREE.BoxGeometry(.18,.025,.04),tpGunDark,0,.235,-.35+i*.1);
+  gunPart(gun,new THREE.BoxGeometry(.26,.24,.28),tpGunDark,0,.02,.6);
+  gunPart(gun,new THREE.BoxGeometry(.18,.05,.4),tpGunSteel,0,-.12,.62);
+  gunPart(gun,new THREE.CylinderGeometry(.055,.055,.35,10),tpGunDark,0,.06,.95,[Math.PI/2,0,0]);
+  gunPart(gun,new THREE.CylinderGeometry(.08,.07,.12,10),tpGunSteel,0,.06,1.13,[Math.PI/2,0,0]);
+  gunPart(gun,new THREE.BoxGeometry(.08,.08,.06),tpGunDark,0,.3,.75);
+  gunPart(gun,new THREE.BoxGeometry(.1,.08,.06),tpGunDark,0,.3,.02);
+  gunPart(gun,new THREE.BoxGeometry(.06,.06,.55),tpGunDark,0,.18,-.55);
+  gunPart(gun,new THREE.BoxGeometry(.06,.06,.55),tpGunDark,0,-.02,-.55);
+  gunPart(gun,new THREE.BoxGeometry(.08,.26,.08),tpGunDark,0,.08,-.82);
+  gunPart(gun,new THREE.BoxGeometry(.14,.3,.16),tpGunDark,0,-.2,-.1,[-.2,0,0]);
+  gunPart(gun,new THREE.BoxGeometry(.16,.3,.2),tpGunDark,0,-.26,.15,[.1,0,0]);
+  gunPart(gun,new THREE.BoxGeometry(.15,.24,.18),tpGunDark,0,-.5,.1,[.2,0,0]);
+  gunPart(gun,new THREE.BoxGeometry(.14,.18,.16),tpGunDark,0,-.7,.03,[.28,0,0]);
+  for(const side of [-1,1]){
+    gunPart(gun,new THREE.BoxGeometry(.02,.14,.5),tpGunSteel,side*.13,.04,.1);
+    gunPart(gun,new THREE.BoxGeometry(.03,.05,.05),tpGunAccent,side*.14,.13,-.1);
+  }
+  gunPart(gun,new THREE.BoxGeometry(.08,.06,.16),tpGunSteel,-.15,.12,-.12);
+  return gun;
+}
+function buildKatanaGunModel(){
+  const gun=new THREE.Group();
+  const sword=new THREE.Group();
+  const bladeMat=mat(0xd8dde5),guardMat=mat(0x15131d),gripMat=mat(0x1a2038),bandMat=mat(0x2b3352);
+  gunPart(sword,new THREE.CylinderGeometry(.048,.043,.72,10),gripMat,0,0,-.36,[Math.PI/2,0,0]);
+  gunPart(sword,new THREE.CylinderGeometry(.054,.05,.06,10),guardMat,0,0,-.75,[Math.PI/2,0,0]);
+  gunPart(sword,new THREE.CylinderGeometry(.052,.052,.05,10),bandMat,0,0,-.08,[Math.PI/2,0,0]);
+  gunPart(sword,new THREE.CylinderGeometry(.135,.135,.035,16),guardMat,0,0,.02,[Math.PI/2,0,0]);
+  gunPart(sword,new THREE.BoxGeometry(.094,.04,.09),bandMat,0,0,.085);
+  gunPart(sword,new THREE.BoxGeometry(.078,.026,1.44),bladeMat,0,0,.83);
+  const tip=gunPart(sword,new THREE.ConeGeometry(.05,.22,4),bladeMat,0,0,1.66,[Math.PI/2,0,0]);
+  tip.scale.set(.78,1,.26);
+  sword.rotation.set(-.18,0,0);sword.position.set(0,.02,.05);
+  gun.add(sword);
   return gun;
 }
 function buildFighter(color,accent=color){
@@ -732,7 +918,7 @@ function enterRange(){
   player.sliding=false;player.crouching=false;
   resetAmmo();player.grenades=3;
   rangeStats.destroyed=0;rangeStats.hits=0;
-  clearProjectiles();
+  clearProjectiles();cancelBurst();
   clearDecals();
   rangeTargets.forEach(target=>{target.alive=true;target.hp=target.maxHp;target.respawn=0;target.group.visible=true;});
   forceWeapon(player.primaryChoice);
@@ -831,7 +1017,7 @@ function startGame(mode){
   // mode with several enemies. Anything else falls back to the lobby.
   if((mode==='arena'||mode==='battleground')&&!duel.active){enterLobby();return;}
   gameMode=mode;
-  clearProjectiles();
+  clearProjectiles();cancelBurst();
   cpu.active=false;cpu.over=false;cpu.mode='';cpu.playerDown=false;
   if(mode==='single'){single.round=1;single.wins=0;single.losses=0;single.botIndex=0;}
   else{single.countdown=0;single.goFlash=0;hideCountdown();}
@@ -1024,7 +1210,7 @@ function startCpuMode(mode){
   single.active=false;single.countdown=0;single.goFlash=0;
   hideCountdown();
   gameMode=mode;
-  clearProjectiles();
+  clearProjectiles();cancelBurst();
   cpu.active=true;cpu.mode=mode;cpu.over=false;cpu.playerDown=false;cpu.respawn=0;cpu.invuln=0;
   cpu.score.blue=0;cpu.score.red=0;cpu.kills=0;cpu.deaths=0;cpu.wave=0;cpu.waveTimer=0;cpu.gunLevel=0;cpu.reportTimer=0;cpu.result=false;
   document.body.classList.add('match-open');
@@ -1096,6 +1282,7 @@ function cpuHurtPlayer(damage){
 }
 function cpuPlayerDeath(){
   if(cpu.playerDown||cpu.over)return;
+  cancelBurst();
   cpu.playerDown=true;cpu.deaths++;cpu.respawn=2.6;
   recordStat('deaths');
   showMessage('YOU WERE ELIMINATED');
@@ -1795,6 +1982,24 @@ function scytheDash(){
   if(target&&target.alive&&player.pos.distanceTo(target.root.position)<3.8){if(isCpuMode()&&cpu.mode==='tdm'&&target.team==='blue'){showMessage('FRIENDLY FIRE');return;}const damage=damageFor(player.slot,false);const killed=damageBot(target,damage);recordStat('hits');showHit(damage,killed?'kill':'body');if(killed)showKillMarker();showMessage('SCYTHE HIT');playSound('hit');}
   else showMessage(aimDir.y>.15?'UPWARD DASH':aimDir.y<-.15?'DOWNWARD DASH':'DASH');
 }
+function cancelBurst(){burstQueue.length=0;}
+function startBurst(def){
+  const now=performance.now();
+  burstLockUntil=now+def.burst.interval*(def.burst.count-1)+def.burst.cooldown;
+  useWeapon();
+  if(player.reloading)return;
+  for(let i=1;i<def.burst.count;i++)burstQueue.push({at:now+def.burst.interval*i,slot:def.id});
+}
+function updateBurst(){
+  if(!burstQueue.length)return;
+  if(matchFrozen()||player.reloading||player.slot!==burstQueue[0].slot){burstQueue.length=0;return;}
+  const now=performance.now();
+  while(burstQueue.length&&now>=burstQueue[0].at){
+    const shot=burstQueue.shift();
+    if(player.slot!==shot.slot||player.reloading){burstQueue.length=0;return;}
+    useWeapon();
+  }
+}
 function useWeapon(){
   if(player.reloading||matchFrozen())return;
   const def=weaponDef(player.slot);
@@ -2094,7 +2299,15 @@ function update(dt){
   player.pos.z=Math.max(-worldBounds,Math.min(worldBounds,player.pos.z));
   const eye=player.pos.clone();eye.y-=player.crouching?.65:0; camera.position.lerp(eye,.35); camera.fov+=((player.aiming?48:72)-camera.fov)*Math.min(1,dt*12); camera.updateProjectionMatrix(); aimbotAim(dt); camera.rotation.set(player.pitch,player.yaw,0); const viewX=weaponDef(player.slot).base===2?0:(player.aiming?.30:.48);weaponView.position.lerp(new THREE.Vector3(viewX,player.aiming?-.34:-.42,player.aiming?-.64:-.82),.2); weaponAnim.recoil=Math.max(0,weaponAnim.recoil-dt*8);weaponAnim.bolt=Math.max(0,weaponAnim.bolt-dt*14);weaponAnim.swing=Math.max(0,weaponAnim.swing-dt*5);weaponAnim.throw=Math.max(0,weaponAnim.throw-dt*3);weaponView.position.z-=weaponAnim.recoil*.13;weaponView.position.y-=player.sliding?.16:0;const reloadPose=player.reloading?Math.sin(Math.min(1,1-player.reloadTime/player.reloadTotal)*Math.PI):0;weaponView.position.y-=reloadPose*.22;weaponView.position.z+=reloadPose*.08;weaponView.rotation.x=weaponAnim.recoil*.2+weaponAnim.throw*.35-reloadPose*.85;weaponView.rotation.z=weaponAnim.swing*.7+reloadPose*.5;
   if(weaponAnim.inspect>0){const p=1-weaponAnim.inspect/1.35;const lift=Math.sin(Math.min(1,p)*Math.PI);weaponView.position.x+=((player.aiming?.30:.48)+lift*.2-weaponView.position.x)*Math.min(1,dt*10);weaponView.position.y+=((player.aiming?-.34:-.42)+lift*.22-weaponView.position.y)*Math.min(1,dt*10);weaponView.position.z+=((player.aiming?-.64:-.82)-lift*.12-weaponView.position.z)*Math.min(1,dt*10);weaponView.rotation.y+=(lift*.6-weaponView.rotation.y)*Math.min(1,dt*10);weaponView.rotation.z+=(-lift*.5-weaponView.rotation.z)*Math.min(1,dt*10);}else{weaponView.rotation.y*=Math.max(0,1-dt*12);weaponView.rotation.z*=Math.max(0,1-dt*12);}
-  const fireRate=weapons[player.slot].rate;if(!frozen&&shooting&&performance.now()-lastShot>fireRate){lastShot=performance.now();useWeapon();}
+  updateBurst();
+  const fireDef=weaponDef(player.slot),fireNow=performance.now();
+  if(!frozen&&shooting){
+    if(fireDef.burst){
+      if(fireNow>=burstLockUntil&&!player.reloading)startBurst(fireDef);
+    }else if(fireNow-lastShot>fireDef.rate){
+      lastShot=fireNow;useWeapon();
+    }
+  }
   if(gameMode==='single'&&single.active&&!duel.active){
     for(const b of bots){
       if(b!==bots[single.botIndex]){b.root.visible=false;continue;}
@@ -2870,6 +3083,15 @@ function makeRemoteAvatar(color,name,tagColor=color){
     guns[slot]=model;
     gunRig.add(model);
   }
+  guns.burst=buildBurstGunModel();
+  guns.burst.visible=false;
+  gunRig.add(guns.burst);
+  guns.smg=buildSmgGunModel();
+  guns.smg.visible=false;
+  gunRig.add(guns.smg);
+  guns.katana=buildKatanaGunModel();
+  guns.katana.visible=false;
+  gunRig.add(guns.katana);
   group.add(gunRig);
   group.userData.guns=guns;
   group.userData.gunRig=gunRig;
@@ -2914,7 +3136,8 @@ function upsertRemote(message){
   const guns=remote.group.userData.guns;
   if(guns){
     const base=weaponDef(remote.slot).base;
-    for(const key in guns)guns[key].visible=Number(key)===base;
+    const wanted=remote.slot===11?'katana':remote.slot===7?'burst':remote.slot===6?'smg':String(base);
+    for(const key in guns)guns[key].visible=key===wanted;
   }
   remote.hp=message.hp;
   remote.mode=message.mode||'';
@@ -2943,6 +3166,7 @@ function applyRemoteHit(message){
   healthBarEl.style.width=player.hp+'%';
   hpTextEl.textContent=player.hp;
   if(player.hp<=0){
+    cancelBurst();
     player.hp=100;
     player.pos.set(0,2.2,duel.active?duelSpawnZ():27);
     player.vertical=0;
@@ -3309,7 +3533,7 @@ function enterLobby(){
   player.reloading=false;player.sliding=false;player.crouching=false;
   healthBarEl.style.width='100%';hpTextEl.textContent=100;
   weaponView.visible=false;
-  clearProjectiles();
+  clearProjectiles();cancelBurst();
   clearDecals();
   if(document.pointerLockElement)document.exitPointerLock();
   renderWeaponPickers();

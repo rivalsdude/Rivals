@@ -178,6 +178,13 @@ and melees reuse a base archetype but keep their own stats, model trim and wrap.
   holders so the existing change handlers keep working
 - ammo is tracked per weapon id (`player.ammo[id]`), so switching between an AR
   and a VIPER keeps each magazine
+- the Burst Rifle (id 7) fires 3-round bursts 90ms apart, then waits 600ms
+  after the third shot before another burst; switching weapons or reloading
+  cancels queued burst shots
+- the Viper SMG, Burst Rifle and Katana have custom first-person and
+  third-person models; the Burst Rifle has an open rectangular top carry frame
+  with a toothed rail and slotted muzzle brake, the Katana a silver blade,
+  round dark tsuba and long navy grip
 - every gun has a detachable magazine (`weaponClip` in the first-person
   viewmodel, magazine parts on the third-person gun models). Reloading plays a
   clip animation: the empty magazine drops out during the first half of the
