@@ -320,8 +320,25 @@ body.match-open #leaveMatch { display:block; }
 .slot-result.jackpot { color:#ffd45c; text-shadow:0 0 18px rgba(255,212,92,.6); }
 .slot-result.rpg { color:#ff9a5c; text-shadow:0 0 20px rgba(255,106,42,.8); }
 .slot-result.lose { color:#ff8095; }
-.slot-actions { display:grid; grid-template-columns:1.4fr 1fr; gap:9px; margin:8px 0 12px; }
-#slotSpin { width:100%; padding:12px; font-size:13px; letter-spacing:.06em; }
-#slotSpin:disabled { opacity:.55; cursor:not-allowed; }
-.slot-actions .small-button { margin:0; padding:12px 8px; }
+.slot-actions { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:8px 0 12px; }
+.slot-actions button { width:100%; margin:0; padding:11px 5px; font-size:11px; letter-spacing:.02em; }
+#slotSpin { font-size:12px; letter-spacing:.04em; }
+#slotSpin5, #slotSpin10 { background:#263566; box-shadow:none; }
+.slot-actions button:disabled { opacity:.5; cursor:not-allowed; }
+.slot-actions .small-button { grid-column:1/-1; margin:0; padding:10px 8px; font-size:10px; }
+@media (max-width:430px) { .slot-actions button { padding:10px 3px; font-size:9px; letter-spacing:0; } }
 .slot-odds { margin:0; font-size:8.5px; line-height:1.65; color:#7e8db1; letter-spacing:.04em; }
+#slotSummary { display:none; position:fixed; inset:0; z-index:98; align-items:center; justify-content:center; padding:20px; background:radial-gradient(circle at 50% 40%, rgba(28,51,111,.78), rgba(3,5,14,.96) 66%); backdrop-filter:blur(5px); }
+#slotSummary.open { display:flex; }
+.slot-summary-card { width:min(430px,calc(100vw - 32px)); max-height:88vh; overflow-y:auto; text-align:center; background:radial-gradient(circle at 50% 0%, rgba(66,49,111,.5), rgba(10,14,34,.97) 62%); border-color:rgba(255,212,92,.36); }
+.slot-summary-stats { margin:0 0 12px !important; font-size:10px !important; letter-spacing:.08em; color:#9fb0dd !important; }
+.slot-summary-stats b { color:#ffd45c; }
+.slot-summary-list { display:flex; flex-direction:column; gap:5px; margin:0 0 14px; text-align:left; }
+.slot-summary-row { display:flex; align-items:center; gap:10px; padding:7px 10px; border:1px solid #2c3f74; border-radius:8px; background:#121c3c; font-size:10px; letter-spacing:.06em; color:#c7d3f2; }
+.slot-summary-row span { width:26px; color:#6b7896; font-weight:800; }
+.slot-summary-row b { font-weight:900; color:#dbe6ff; }
+.slot-summary-row.win b { color:#7ee5ff; }
+.slot-summary-row.jackpot b { color:#ffd45c; }
+.slot-summary-row.rpg b { color:#ff9a5c; }
+.slot-summary-row.lose b { color:#7382a5; }
+#slotSummaryClose { width:100%; padding:12px; font-size:12px; letter-spacing:.08em; }

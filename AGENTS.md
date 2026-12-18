@@ -51,8 +51,8 @@ unique `mid`, so copies arriving over two channels are only handled once.
   in `sessionStorage` and included in `hello` / `state`
 - skins are re-rolled automatically if two tabs pick the same one
 - remote players fade out after ~20s without a state message
-- shots/hits are relayed; each tab owns its own HP and respawns. A Katana
-  parry returns the incoming `hit` to the shooter with `reflected: 1`
+- shots/hits are relayed; each tab owns its own HP and respawns. A guarding
+  Katana returns the incoming `hit` to the shooter with `reflected: 1`
 - a `shot` message carries the muzzle point and impact point, so other clients
   draw an enemy tracer that starts at the shooter's gun
 - local tracers start at the viewmodel muzzle, not the centre of the screen;
@@ -210,12 +210,14 @@ and melees reuse a base archetype but keep their own stats, model trim and wrap.
   third-person models; the Burst Rifle has an open rectangular top carry frame
   with a toothed rail and slotted muzzle brake, the Katana a silver blade,
   round dark tsuba and long navy grip
-- holding the Katana (slot 11) parries incoming shots from bots and remote
-  players: the player takes no damage, the shot reflects back at the shooter
-  for the damage that hit would have dealt, and a deflect slash/sound/tracer
-  plays. Bot hits use `botShotAtPlayer`, remote hits bounce via
-  `applyRemoteHit` with `reflected: 1` so two katanas cannot loop a hit
-  forever
+- holding the Katana (slot 11), RMB raises the blade in front of the view as a
+  guard stance instead of dashing (Scythe and Greatsword keep RMB dash). While
+  guarding, incoming shots from bots and remote players parry: the player takes
+  no damage, the shot reflects back at the shooter for the damage that hit
+  would have dealt, and a deflect slash/sound/tracer plays. Bot hits use
+  `botShotAtPlayer`, remote hits bounce via `applyRemoteHit` with
+  `reflected: 1` so two katanas cannot loop a hit forever; releasing RMB or
+  switching weapons lowers the guard
 - every gun has a detachable magazine (`weaponClip` in the first-person
   viewmodel, magazine parts on the third-person gun models). Reloading plays a
   clip animation: the empty magazine drops out during the first half of the
@@ -247,21 +249,27 @@ headshots, range).
 ### Lobby prize wheel
 
 A PRIZE WHEEL stand sits at the back-left of the lobby (`SLOT_MACHINE_POS`).
-It costs 1 key per spin and opens from a click, a nearby `F` press, the
-proximity prompt, or the lobby `🎡 PRIZE WHEEL` link. While the panel is open,
-`F` spins; elsewhere near the wheel `F` opens the panel, and away from it `F`
-keeps normal quick-melee behavior.
+It opens from a click, a nearby `F` press, the proximity prompt, or the lobby
+`🎡 PRIZE WHEEL` link. While the panel is open, `F` spins once; elsewhere near
+the wheel `F` opens the panel, and away from it `F` keeps normal quick-melee
+behavior.
 
-- the panel's `conic-gradient` wheel and the 3D wheel on the stand spin together
-  for 4.2s, easing to the same slice under the pointer
-- weighted outcomes: 10% RPG, 10% weapon, 10% +3 keys, 10% +2 keys, 20% +1 key,
-  40% nothing
+- one spin costs 5 keys, five spins cost 23 keys and ten spins cost 41 keys;
+  the ×5 and ×10 buttons step the wheel through each result in turn and then
+  open a summary popup (`#slotSummary`) listing every payout, keys spent, keys
+  won and unlocks
+- the panel's `conic-gradient` wheel and the 3D wheel on the stand spin together,
+  easing to the same slice under the pointer (4.2s for a single spin, 520ms per
+  result in a multi-spin)
+- weighted outcomes: 5% RPG, 10% weapon, 10% +3 keys, 10% +2 keys, 20% +1 key,
+  45% nothing
 - an RPG outcome unlocks the RPG; once it is owned the slice pays +3 keys
 - a weapon outcome unlocks a random still-locked gun or melee; if the arsenal
   is complete it pays +3 keys instead
 - payouts use `saveProgression()`, so the key badge, quest panel, weapon
   pickers and wheel panel stay in sync
-- entering any match closes the wheel panel and hides the proximity prompt
+- entering any match closes the wheel panel/summary and hides the proximity
+  prompt
 
 ### Settings and controls
 

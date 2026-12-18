@@ -18,7 +18,7 @@
     <button id="settingsButton">⚙ SETTINGS</button>
     <button id="leaveDuel">LEAVE PVP</button>
     <button id="leaveMatch">LEAVE MATCH</button>
-    <div class="help">WASD / ↑↓ MOVE · ←→ TURN · SHIFT SPRINT · SPACE JUMP · C CROUCH / SLIDE · HOLD E / RMB SCOPE · R RELOAD · SCYTHE: RMB DASH · 1-4 LOADOUT · P SETTINGS</div>
+    <div class="help">WASD / ↑↓ MOVE · ←→ TURN · SHIFT SPRINT · SPACE JUMP · C CROUCH / SLIDE · HOLD E / RMB SCOPE · R RELOAD · SCYTHE: RMB DASH · KATANA: HOLD RMB GUARD · 1-4 LOADOUT · P SETTINGS</div>
     <div class="bottom">
       <div class="status"><div class="label">Armor / Health <span id="hpText">100</span></div><div class="health"><div id="healthBar"></div></div></div>
       <div class="weapon"><small id="slotLabel">PRIMARY · 1</small><b id="weaponName">ASSAULT RIFLE <span style="color:#6cd9ff">▰▰▰</span></b><small id="ammoText">AMMO 24 / ∞</small></div>
@@ -236,8 +236,8 @@
     <div class="name-card slot-card">
       <span class="tag">LOBBY // PRIZE WHEEL</span>
       <h2>PRIZE WHEEL</h2>
-      <p class="slot-tagline">Spend a key and spin for a weapon, key payouts — or the RPG jackpot.</p>
-      <p class="progress-keys slot-bank">KEYS <b id="slotKeyCount">0</b> 🔑 <span>SPIN COST 1 🔑</span></p>
+      <p class="slot-tagline">Spend keys and spin for a weapon, key payouts — or the RPG jackpot.</p>
+      <p class="progress-keys slot-bank">KEYS <b id="slotKeyCount">0</b> 🔑 <span>SPIN 5 🔑 · ×5 23 🔑 · ×10 41 🔑</span></p>
       <div class="wheel-stage" id="slotWindow">
         <div class="wheel-outer">
           <i class="wheel-pointer"></i>
@@ -247,10 +247,22 @@
       </div>
       <p id="slotResult" class="slot-result">SPIN THE WHEEL FOR A PRIZE</p>
       <div class="slot-actions">
-        <button id="slotSpin">SPIN · 1 🔑</button>
+        <button id="slotSpin">SPIN · 5 🔑</button>
+        <button id="slotSpin5" class="secondary">SPIN ×5 · 23 🔑</button>
+        <button id="slotSpin10" class="secondary">SPIN ×10 · 41 🔑</button>
         <button id="slotClose" class="small-button">LEAVE</button>
       </div>
-      <p class="slot-odds">RPG 10% · WEAPON 10% · +3 KEYS 10% · +2 KEYS 10% · +1 KEY 20% · NOTHING 40%</p>
+      <p class="slot-odds">RPG 5% · WEAPON 10% · +3 KEYS 10% · +2 KEYS 10% · +1 KEY 20% · NOTHING 45%</p>
+    </div>
+  </div>
+
+  <div id="slotSummary">
+    <div class="name-card slot-summary-card">
+      <span class="tag">PRIZE WHEEL // SUMMARY</span>
+      <h2 id="slotSummaryTitle">SPIN RESULTS</h2>
+      <p id="slotSummaryStats" class="slot-summary-stats"></p>
+      <div id="slotSummaryList" class="slot-summary-list"></div>
+      <button id="slotSummaryClose">COLLECT</button>
     </div>
   </div>
 

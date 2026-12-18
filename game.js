@@ -51,7 +51,7 @@ const WEAPON_CATALOG=[
   {id:8,name:'SHOTGUN',short:'SHOTGUN',category:'primary',slot:'PRIMARY',base:0,rate:800,mag:6,reserve:30,damage:{body:6,head:8},price:6,icon:'shotgun',desc:'PUMP-ACTION SPREAD',pellets:6,spread:.06},
   {id:9,name:'LONGSHOT DMR',short:'LONGSHOT',category:'primary',slot:'PRIMARY',base:5,rate:420,mag:8,reserve:40,damage:{body:26,head:60},price:8,icon:'dmr',desc:'SEMI-AUTO SCOUT'},
   {id:10,name:'WASP',short:'WASP',category:'secondary',slot:'SECONDARY',base:1,rate:110,mag:18,reserve:72,damage:{body:5,head:8},price:3,icon:'machinepistol',desc:'AUTO PISTOL'},
-  {id:11,name:'KATANA',short:'KATANA',category:'melee',slot:'MELEE',base:4,rate:480,damage:{body:34,head:34},price:4,icon:'katana',desc:'REFLECTS SHOTS BACK'},
+  {id:11,name:'KATANA',short:'KATANA',category:'melee',slot:'MELEE',base:4,rate:480,damage:{body:34,head:34},price:4,icon:'katana',desc:'HOLD RMB: GUARD & REFLECT'},
   {id:12,name:'TITAN HAMMER',short:'HAMMER',category:'melee',slot:'MELEE',base:2,rate:820,damage:{body:46,head:52},price:5,icon:'hammer',desc:'SLOW DEVASTATION'},
   {id:13,name:'GREATSWORD',short:'GREATSWORD',category:'melee',slot:'MELEE',base:4,rate:900,damage:{body:55,head:55},price:7,icon:'greatsword',desc:'HEAVY DASH CLEAVE'},
   {id:14,name:'RPG',short:'RPG',category:'primary',slot:'PRIMARY',base:6,rate:1100,mag:1,reserve:3,damage:{body:100,head:100},price:0,icon:'rpg',desc:'EXPLOSIVE ROCKETS',wheelOnly:true}
@@ -80,10 +80,10 @@ function weaponIconSvg(name){return '<svg viewBox="0 0 64 32" aria-hidden="true"
 function weaponDef(id){return WEAPON_BY_ID.get(Number(id))||weapons[0];}
 function damageFor(id,headshot){const def=weaponDef(id);return headshot?def.damage.head:def.damage.body;}
 function resetAmmo(){player.ammo={};for(const def of weapons){if(def.mag)player.ammo[def.id]={mag:def.mag,max:def.mag,reserve:def.reserve};}}
-const player={pos:new THREE.Vector3(0,2.2,27), yaw:0, cameraYaw:0, avatarYaw:0, pitch:0, hp:100, blue:0, red:0, slot:0, meleeChoice:2, primaryChoice:0, secondaryChoice:1, utilityChoice:3, aimHold:false, aimKey:false, aimMode:'hold', invertY:false, reloading:false, reloadTime:0, reloadTotal:0, reloadSlot:0, walkPhase:0, walkBlend:0, sensitivity:1, scopeSensitivity:.5, ammo:{}, vertical:0, grounded:true, crouching:false, sliding:false, slideTime:0, slideCooldown:0, aiming:false, scytheCooldown:0, grenades:3, doubleJumpUsed:false, prevSlot:null, quickMeleeTimer:0, coyote:0, jumpBuffer:0, vx:0, vz:0, fly:false, flySpeed:14}; const weaponAnim={recoil:0,swing:0,throw:0,inspect:0,bolt:0}; resetAmmo(); camera.position.copy(player.pos);
+const player={pos:new THREE.Vector3(0,2.2,27), yaw:0, cameraYaw:0, avatarYaw:0, pitch:0, hp:100, blue:0, red:0, slot:0, meleeChoice:2, primaryChoice:0, secondaryChoice:1, utilityChoice:3, aimHold:false, aimKey:false, guarding:false, aimMode:'hold', invertY:false, reloading:false, reloadTime:0, reloadTotal:0, reloadSlot:0, walkPhase:0, walkBlend:0, sensitivity:1, scopeSensitivity:.5, ammo:{}, vertical:0, grounded:true, crouching:false, sliding:false, slideTime:0, slideCooldown:0, aiming:false, scytheCooldown:0, grenades:3, doubleJumpUsed:false, prevSlot:null, quickMeleeTimer:0, coyote:0, jumpBuffer:0, vx:0, vz:0, fly:false, flySpeed:14}; const weaponAnim={recoil:0,swing:0,throw:0,inspect:0,bolt:0}; resetAmmo(); camera.position.copy(player.pos);
 let gameMode='lobby';
 const single={active:false,difficulty:'easy',round:0,wins:0,losses:0,botIndex:0,roundOver:false,countdown:0,countdownShown:0,goFlash:0};
-function updateAmmoHud(){const def=weaponDef(player.slot);if(def.base===6){const a=player.ammo[player.slot]||{mag:0,reserve:0};ammoText.textContent='ROCKETS '+a.mag+' / '+a.reserve;}else if(def.mag){const a=player.ammo[player.slot]||{mag:0,reserve:0};ammoText.textContent='CLIP '+a.mag+' / '+a.reserve;}else if(def.base===3)ammoText.textContent='AMMO '+player.grenades;else if(def.base===4)ammoText.textContent='DASH READY';else ammoText.textContent='CLOSE RANGE';}
+function updateAmmoHud(){const def=weaponDef(player.slot);if(def.base===6){const a=player.ammo[player.slot]||{mag:0,reserve:0};ammoText.textContent='ROCKETS '+a.mag+' / '+a.reserve;}else if(def.mag){const a=player.ammo[player.slot]||{mag:0,reserve:0};ammoText.textContent='CLIP '+a.mag+' / '+a.reserve;}else if(def.base===3)ammoText.textContent='AMMO '+player.grenades;else if(def.base===4)ammoText.textContent=def.id===11?(player.guarding?'GUARDING':'RMB · GUARD'):'DASH READY';else ammoText.textContent='CLOSE RANGE';}
 updateAmmoHud();
 // First-person weapon viewmodel: simple readable silhouettes that swap with the loadout.
 const weaponView=new THREE.Group(); weaponView.position.set(.42,-.38,-.72); camera.add(weaponView); scene.add(camera);
@@ -132,8 +132,10 @@ function applyWrapTrim(base,def){
     part(new THREE.BoxGeometry(.34,.06,.16),trim,[.5,-.36,-.4]);
   }
 }
+let katanaViewRef=null,katanaGuardBlend=0;
 function rebuildWeapon(){
   weaponClip=null;weaponBolt=null;
+  katanaViewRef=null;katanaGuardBlend=0;
   while(weaponView.children.length)weaponView.remove(weaponView.children[0]);
   const def=weaponDef(player.slot),base=def.base;
   weaponView.scale.setScalar(base===0?.72:base===5?.92:base===6?.94:1);
@@ -183,6 +185,7 @@ function rebuildWeapon(){
     katana.rotation.set(-.1,-.2,.46);
     katana.scale.setScalar(.88);
     weaponView.add(katana);
+    katanaViewRef=katana;
   }else if(def.id===7){
     // Burst Rifle: matte-black carbine with an open rectangular carry frame and slotted brake.
     const burstBody=mat(0x0b0e17),burstPanel=mat(0x1a2130),burstEdge=mat(0x2d3446),burstSteel=mat(0x3b4455);
@@ -350,7 +353,7 @@ function updateAim(){ const base=weaponDef(player.slot).base; player.aiming=(pla
 function forceWeapon(id){
   cancelBurst();
   const def=weaponDef(id);
-  player.slot=def.id;player.aimHold=false;player.aimKey=false;player.reloading=false;updateAim();
+  player.slot=def.id;player.aimHold=false;player.aimKey=false;player.guarding=false;player.reloading=false;updateAim();
   weaponName.innerHTML=def.name+(def.base===0?' <span style="color:#6cd9ff">▰▰▰</span>':def.base===6?' <span style="color:#ff9a5c">🚀</span>':'');
   slotLabel.textContent=def.slot+' · '+def.short;
   updateAmmoHud();rebuildWeapon();
@@ -714,8 +717,11 @@ for(let i=0;i<12;i++){const a=i*Math.PI/6;const rail=new THREE.Mesh(new THREE.Bo
 lobbyBox(12,6,.5,0,3,-21,0x1d315f);lobbyBox(10,.35,.3,0,6.4,-20.7,0x58dfff,cyan);lobbyBox(6,3,.4,0,2.2,-20.6,0x263f76);lobbyBox(12,6,.5,0,3,21,0x1d315f);lobbyBox(10,.35,.3,0,6.4,20.7,0xff6f91,pink);
 /* ---------------- lobby prize wheel ---------------- */
 const SLOT_MACHINE_POS=new THREE.Vector3(-9.2,0,-13.2);
-const SLOT_COST=1;
+const SLOT_COST=5;
+const SLOT_BULK_COSTS={5:23,10:41};
+function slotCost(count){return SLOT_BULK_COSTS[count]??SLOT_COST*count;}
 const SLOT_SPIN_MS=4200;
+const SLOT_MULTI_STEP_MS=520;
 const SLOT_WHEEL=[
   {type:'rpg',label:'RPG',color:'#ff6a2a',text:'#210b02'},
   {type:'blank',label:'X',color:'#2b3350',text:'#a8b2d4'},
@@ -733,7 +739,12 @@ for(const entry of SLOT_WHEEL){
   const row=SLOT_TABLE.find(item=>item.type===entry.type);
   if(row)row.weight+=10;else SLOT_TABLE.push({type:entry.type,weight:10});
 }
-const gamble={busy:false,spinStart:0,spinId:0,wheelRotation:0,wheelIndex:0,wheel3dStart:0,wheel3dTarget:0,lastType:'',lastText:'',lastKind:'',flashUntil:0,pending:null};
+// The RPG slice is a 5% jackpot; the freed 5% goes to the blank slices.
+for(const row of SLOT_TABLE){
+  if(row.type==='rpg')row.weight=5;
+  else if(row.type==='blank')row.weight=45;
+}
+const gamble={busy:false,busyText:'',spinStart:0,spinDur:SLOT_SPIN_MS+180,spinId:0,wheelRotation:0,wheelIndex:0,wheel3dStart:0,wheel3dTarget:0,lastType:'',lastText:'',lastKind:'',flashUntil:0,pending:null};
 const slotMachine=new THREE.Group();
 slotMachine.position.copy(SLOT_MACHINE_POS);
 slotMachine.rotation.y=Math.atan2(-SLOT_MACHINE_POS.x,-SLOT_MACHINE_POS.z);
@@ -976,7 +987,7 @@ function enterRange(){
   activeSolidAreas=rangeSolid;worldBounds=25;
   player.pos.set(0,2.2,20);player.yaw=player.cameraYaw=0;player.pitch=0;
   player.vertical=0;player.vx=player.vz=0;player.grounded=true;player.hp=100;
-  player.sliding=false;player.crouching=false;
+  player.sliding=false;player.crouching=false;player.guarding=false;
   resetAmmo();player.grenades=3;
   rangeStats.destroyed=0;rangeStats.hits=0;
   clearProjectiles();cancelBurst();
@@ -1091,6 +1102,7 @@ function startGame(mode){
   worldBounds=arenaLike?40.4:35.4;
   player.pos.set(0,2.2,mode==='arena'||mode==='single'?25:27);
   player.vx=player.vz=0;player.vertical=0;player.grounded=true;player.hp=100;
+  player.guarding=false;
   if(duel.active){
     player.pos.set(0,2.2,duelSpawnZ());
     player.yaw=player.cameraYaw=player.pos.z>0?0:Math.PI;
@@ -1186,7 +1198,7 @@ function startSingleRound(){
   player.pitch=0;
   player.vertical=0;player.grounded=true;player.doubleJumpUsed=false;
   player.sliding=false;player.crouching=false;player.slideTime=0;
-  player.reloading=false;player.aimHold=false;player.aimKey=false;
+  player.reloading=false;player.aimHold=false;player.aimKey=false;player.guarding=false;
   player.quickMeleeTimer=0;player.prevSlot=null;player.scytheCooldown=0;
   resetAmmo();
   player.grenades=3;
@@ -1283,7 +1295,7 @@ function startCpuMode(mode){
   worldHemi.visible=worldAmbient.visible=sun.visible=false;
   player.pos.set(0,2.2,24);player.yaw=player.cameraYaw=0;player.pitch=0;
   player.vertical=0;player.vx=player.vz=0;player.grounded=true;player.hp=100;
-  player.sliding=false;player.crouching=false;player.reloading=false;player.aimHold=false;player.aimKey=false;
+  player.sliding=false;player.crouching=false;player.reloading=false;player.aimHold=false;player.aimKey=false;player.guarding=false;
   healthBarEl.style.width='100%';hpTextEl.textContent=100;
   bots.forEach(resetCpuBot);
   if(mode==='tdm'){
@@ -2091,10 +2103,13 @@ function updateSingleBot(bot,dt){
     }
   }
 }
+function katanaGuardActive(){
+  return player.slot===11&&player.guarding&&player.hp>0&&gameMode!=='lobby'&&!matchFrozen();
+}
 function botShotAtPlayer(bot,damage){
-  // A katana turns an opponent's shot back on them: no HP is lost here, the
-  // shooter takes the damage their own hit would have dealt.
-  if(player.slot===11&&player.hp>0&&gameMode!=='lobby'){
+  // A katana guard turns an opponent's shot back on them: no HP is lost here,
+  // the shooter takes the damage their own hit would have dealt.
+  if(katanaGuardActive()){
     const target=new THREE.Vector3(bot.root.position.x,bot.root.position.y+1.35,bot.root.position.z);
     katanaDeflectVisual(target);
     recordStat('hits');
@@ -2722,19 +2737,28 @@ addEventListener('keydown',e=>{
   keys[code]=true;
   if(code==='KeyR'&&!e.repeat)reloadWeapon();
   if(code==='KeyF'&&!e.repeat){
-    if(gameMode==='lobby'&&slotPanelOpen())spinSlot();
+    if(gameMode==='lobby'&&slotPanelOpen()){
+      const summary=document.getElementById('slotSummary');
+      if(summary&&summary.classList.contains('open'))closeSlotSummary();
+      else spinSlot();
+    }
     else if(gameMode==='lobby'&&nearSlotMachine())openSlotPanel();
     else doQuickMelee();
   }
   if(code==='KeyP'&&!e.repeat)toggleSettings();
   if(code==='Escape'&&settings.classList.contains('open'))toggleSettings(false);
   if(code==='Escape'){
-    const progress=document.getElementById('progressPanel');
-    const leaderboard=document.getElementById('leaderboardPanel');
-    const gamblePanel=document.getElementById('gamblePanel');
-    if(progress&&progress.classList.contains('open'))progress.classList.remove('open');
-    if(leaderboard&&leaderboard.classList.contains('open'))leaderboard.classList.remove('open');
-    if(gamblePanel&&gamblePanel.classList.contains('open'))closeSlotPanel();
+    const summary=document.getElementById('slotSummary');
+    if(summary&&summary.classList.contains('open')){
+      closeSlotSummary();
+    }else{
+      const progress=document.getElementById('progressPanel');
+      const leaderboard=document.getElementById('leaderboardPanel');
+      const gamblePanel=document.getElementById('gamblePanel');
+      if(progress&&progress.classList.contains('open'))progress.classList.remove('open');
+      if(leaderboard&&leaderboard.classList.contains('open'))leaderboard.classList.remove('open');
+      if(gamblePanel&&gamblePanel.classList.contains('open'))closeSlotPanel();
+    }
   }
   if(code==='Escape'&&document.getElementById('duelSetup').classList.contains('open'))cancelDuelSetup();
   if(code==='Escape'&&duel.pending){const declined=duel.pending;hideDuelPrompt();net.send({t:'duel-decline',to:declined,name:netName});}
@@ -2766,17 +2790,28 @@ addEventListener('keyup',e=>{
   keys[code]=false;
   if(code==='KeyE'&&weaponDef(player.slot).base!==2&&weaponDef(player.slot).base!==4){player.aimKey=false;updateAim();}
 });
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;player.aimHold=false;player.aimKey=false;shooting=false;updateAim();});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;player.aimHold=false;player.aimKey=false;player.guarding=false;shooting=false;updateAim();updateAmmoHud();});
 addEventListener('mousedown',e=>{
   if(!locked||matchFrozen())return;
   if(e.button===2){
-    if(weaponDef(player.slot).base===4)scytheDash();
+    const base=weaponDef(player.slot).base;
+    if(base===4){
+      // Katana: hold RMB to raise the blade in front and guard. Other heavy
+      // melee weapons keep their dash on RMB.
+      if(player.slot===11){
+        if(gameMode!=='lobby')player.guarding=true;
+        updateAmmoHud();
+      }else scytheDash();
+    }
     else if(player.aimMode==='toggle'){player.aimHold=!player.aimHold;updateAim();}
     else{player.aimHold=true;updateAim();}
   }else if(e.button===0)shooting=true;
 });
 addEventListener('mouseup',e=>{
-  if(e.button===2&&weaponDef(player.slot).base!==4&&player.aimMode!=='toggle'){player.aimHold=false;updateAim();}
+  if(e.button===2){
+    if(player.slot===11&&player.guarding){player.guarding=false;updateAmmoHud();}
+    else if(weaponDef(player.slot).base!==4&&player.aimMode!=='toggle'){player.aimHold=false;updateAim();}
+  }
   else if(e.button===0)shooting=false;
 });
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -2796,7 +2831,7 @@ function updateLobby(dt){document.querySelector('.hud').classList.add('lobby');c
   const wheel3d=slotMachine.userData.wheel;
   if(wheel3d){
     if(gamble.busy){
-      const t=Math.min(1,(slotNow-gamble.spinStart)/(SLOT_SPIN_MS+180));
+      const t=Math.min(1,(slotNow-gamble.spinStart)/(gamble.spinDur||SLOT_SPIN_MS+180));
       const ease=1-Math.pow(1-t,4);
       wheel3d.rotation.z=gamble.wheel3dStart+(gamble.wheel3dTarget-gamble.wheel3dStart)*ease;
     }else{
@@ -2959,6 +2994,14 @@ function update(dt){
   player.pos.z=Math.max(-worldBounds,Math.min(worldBounds,player.pos.z));
   const eye=player.pos.clone();eye.y-=player.crouching?.65:0; camera.position.lerp(eye,.35); camera.fov+=((player.aiming?48:72)-camera.fov)*Math.min(1,dt*12); camera.updateProjectionMatrix(); aimbotAim(dt); camera.rotation.set(player.pitch,player.yaw,0); const viewX=weaponDef(player.slot).base===2?0:(player.aiming?.30:.48);weaponView.position.lerp(new THREE.Vector3(viewX,player.aiming?-.34:-.42,player.aiming?-.64:-.82),.2); weaponAnim.recoil=Math.max(0,weaponAnim.recoil-dt*8);weaponAnim.bolt=Math.max(0,weaponAnim.bolt-dt*14);weaponAnim.swing=Math.max(0,weaponAnim.swing-dt*5);weaponAnim.throw=Math.max(0,weaponAnim.throw-dt*3);weaponView.position.z-=weaponAnim.recoil*.13;weaponView.position.y-=player.sliding?.16:0;const reloadPose=player.reloading?Math.sin(Math.min(1,1-player.reloadTime/player.reloadTotal)*Math.PI):0;weaponView.position.y-=reloadPose*.22;weaponView.position.z+=reloadPose*.08;weaponView.rotation.x=weaponAnim.recoil*.2+weaponAnim.throw*.35-reloadPose*.85;weaponView.rotation.z=weaponAnim.swing*.7+reloadPose*.5;
   if(weaponAnim.inspect>0){const p=1-weaponAnim.inspect/1.35;const lift=Math.sin(Math.min(1,p)*Math.PI);weaponView.position.x+=((player.aiming?.30:.48)+lift*.2-weaponView.position.x)*Math.min(1,dt*10);weaponView.position.y+=((player.aiming?-.34:-.42)+lift*.22-weaponView.position.y)*Math.min(1,dt*10);weaponView.position.z+=((player.aiming?-.64:-.82)-lift*.12-weaponView.position.z)*Math.min(1,dt*10);weaponView.rotation.y+=(lift*.6-weaponView.rotation.y)*Math.min(1,dt*10);weaponView.rotation.z+=(-lift*.5-weaponView.rotation.z)*Math.min(1,dt*10);}else{weaponView.rotation.y*=Math.max(0,1-dt*12);weaponView.rotation.z*=Math.max(0,1-dt*12);}
+  // Katana guard pose: smoothly raise the blade across the front of the view.
+  const guardTarget=katanaGuardActive()?1:0;
+  katanaGuardBlend+=(guardTarget-katanaGuardBlend)*Math.min(1,dt*14);
+  if(katanaViewRef){
+    const g=katanaGuardBlend;
+    katanaViewRef.position.set(.18+(-.16-.18)*g,-.45+(-.18-(-.45))*g,-.86+(-.42-(-.86))*g);
+    katanaViewRef.rotation.set(-.1+(-.16-(-.1))*g,-.2+(.08-(-.2))*g,.46+(.32-.46)*g);
+  }
   updateBurst();
   const fireDef=weaponDef(player.slot),fireNow=performance.now();
   if(!frozen&&shooting){
@@ -3136,11 +3179,7 @@ function updateKeyBadge(){
   if(keys)keys.textContent=String(progression.keys);
   const slotKeys=document.getElementById('slotKeyCount');
   if(slotKeys)slotKeys.textContent=String(progression.keys);
-  const slotSpin=document.getElementById('slotSpin');
-  if(slotSpin&&!gamble.busy){
-    slotSpin.disabled=progression.keys<SLOT_COST;
-    slotSpin.textContent=progression.keys<SLOT_COST?'NEED 1 KEY':'SPIN · 1 🔑';
-  }
+  updateSlotButtons();
   const reset=document.getElementById('questReset');
   if(reset){
     const now=new Date();
@@ -3244,6 +3283,7 @@ function closeSlotPanel(){
   const panel=document.getElementById('gamblePanel');
   if(panel)panel.classList.remove('open');
   if(slotPromptElement)slotPromptElement.classList.remove('show');
+  closeSlotSummary();
 }
 function buildWheelDom(){
   const wheel=document.getElementById('prizeWheel');
@@ -3283,23 +3323,29 @@ function setSlotResult(text,kind=''){
     if(kind)stage.classList.add(kind);
   }
 }
+function updateSlotButtons(){
+  const busy=gamble.busy;
+  const defs=[['slotSpin',1,'SPIN · '],['slotSpin5',5,'SPIN ×5 · '],['slotSpin10',10,'SPIN ×10 · ']];
+  for(const [id,count,label] of defs){
+    const btn=document.getElementById(id);
+    if(!btn)continue;
+    const cost=slotCost(count);
+    btn.disabled=busy||progression.keys<cost;
+    if(busy)btn.textContent=count===1?'SPINNING…':'×'+count;
+    else btn.textContent=progression.keys<cost?('NEED '+cost+' 🔑'):label+cost+' 🔑';
+  }
+}
 function renderSlotPanel(){
   updateKeyBadge();
   buildWheelDom();
   const wheel=document.getElementById('prizeWheel');
   if(wheel)wheel.style.transform='rotate('+gamble.wheelRotation+'deg)';
-  const spinner=document.getElementById('slotSpin');
   if(gamble.busy){
     const result=document.getElementById('slotResult');
-    if(result){result.textContent='SPINNING…';result.className='slot-result';}
-    if(spinner){spinner.disabled=true;spinner.textContent='SPINNING…';}
+    if(result){result.textContent=gamble.busyText||'SPINNING…';result.className='slot-result';}
     return;
   }
-  setSlotResult(gamble.lastText||(progression.keys<SLOT_COST?'NEED 1 KEY · EARN KEYS FROM DAILY QUESTS':'SPIN THE WHEEL FOR A PRIZE'),gamble.lastKind);
-  if(spinner){
-    spinner.disabled=progression.keys<SLOT_COST;
-    spinner.textContent=progression.keys<SLOT_COST?'NEED 1 KEY':'SPIN · 1 🔑';
-  }
+  setSlotResult(gamble.lastText||(progression.keys<SLOT_COST?'NEED '+SLOT_COST+' KEYS · EARN KEYS FROM DAILY QUESTS':'SPIN THE WHEEL FOR A PRIZE'),gamble.lastKind);
 }
 function applySlotPayout(type){
   if(type==='rpg'){
@@ -3307,12 +3353,12 @@ function applySlotPayout(type){
       progression.unlocks.weapons.push(14);
       saveProgression();updateKeyBadge();renderProgressPanel();renderWeaponPickers();
       playSound('slotJackpot');
-      return {text:'RPG UNLOCKED · FIRE BOMBS',kind:'rpg'};
+      return {text:'RPG UNLOCKED · FIRE BOMBS',kind:'rpg',summaryText:'RPG UNLOCKED',unlock:'RPG'};
     }
     progression.keys+=3;
     saveProgression();updateKeyBadge();renderProgressPanel();
     playSound('slotJackpot');
-    return {text:'RPG OWNED · +3 KEYS',kind:'win'};
+    return {text:'RPG OWNED · +3 KEYS',kind:'win',summaryText:'RPG OWNED → +3 KEYS',keys:3};
   }
   if(type==='weapon'){
     const pool=weapons.filter(def=>def.price>0&&!def.wheelOnly&&!ownedWeapon(def.id));
@@ -3321,36 +3367,37 @@ function applySlotPayout(type){
       progression.unlocks.weapons.push(reward.id);
       saveProgression();updateKeyBadge();renderProgressPanel();renderWeaponPickers();
       playSound('unlock');
-      return {text:'WEAPON UNLOCKED · '+reward.name,kind:'jackpot'};
+      return {text:'WEAPON UNLOCKED · '+reward.name,kind:'jackpot',summaryText:reward.name+' UNLOCKED',unlock:reward.name};
     }
     progression.keys+=3;
     saveProgression();updateKeyBadge();renderProgressPanel();
     playSound('slotJackpot');
-    return {text:'ARSENAL COMPLETE · +3 KEYS',kind:'win'};
+    return {text:'ARSENAL COMPLETE · +3 KEYS',kind:'win',summaryText:'ARSENAL COMPLETE → +3 KEYS',keys:3};
   }
   if(type==='jackpot'){
     progression.keys+=3;
     saveProgression();updateKeyBadge();renderProgressPanel();
     playSound('slotJackpot');
-    return {text:'JACKPOT · +3 KEYS',kind:'jackpot'};
+    return {text:'JACKPOT · +3 KEYS',kind:'jackpot',summaryText:'+3 KEYS',keys:3};
   }
   if(type==='keys2'){
     progression.keys+=2;
     saveProgression();updateKeyBadge();renderProgressPanel();
     playSound('slotWin');
-    return {text:'TWO KEYS · +2 KEYS',kind:'win'};
+    return {text:'TWO KEYS · +2 KEYS',kind:'win',summaryText:'+2 KEYS',keys:2};
   }
   if(type==='keys1'){
     progression.keys+=1;
     saveProgression();updateKeyBadge();renderProgressPanel();
     playSound('slotWin');
-    return {text:'ONE KEY · +1 KEY',kind:'win'};
+    return {text:'ONE KEY · +1 KEY',kind:'win',summaryText:'+1 KEY',keys:1};
   }
   playSound('slotLose');
-  return {text:'NOTHING · THE HOUSE WINS',kind:'lose'};
+  return {text:'NOTHING · THE HOUSE WINS',kind:'lose',summaryText:'NOTHING'};
 }
 function finishSlotSpin(type){
   gamble.busy=false;
+  gamble.busyText='';
   gamble.pending=null;
   const payout=applySlotPayout(type);
   gamble.lastType=type;
@@ -3359,25 +3406,143 @@ function finishSlotSpin(type){
   gamble.flashUntil=performance.now()+1600;
   renderSlotPanel();
 }
-function spinSlot(){
+function openSlotSummary(results,cost){
+  const summary=document.getElementById('slotSummary');
+  if(!summary)return;
+  const count=results.length;
+  let keysWon=0,unlocks=0;
+  const rows=[];
+  results.forEach((entry,i)=>{
+    const p=entry.payout||{};
+    keysWon+=p.keys||0;
+    if(p.unlock)unlocks++;
+    rows.push('<div class="slot-summary-row '+(p.kind||'')+'"><span>#'+(i+1)+'</span><b>'+escapeHtml(p.summaryText||p.text||'NOTHING')+'</b></div>');
+  });
+  const title=document.getElementById('slotSummaryTitle');
+  if(title)title.textContent=count+' SPINS COMPLETE';
+  const stats=document.getElementById('slotSummaryStats');
+  if(stats){
+    let line='SPENT <b>'+cost+' 🔑</b> · KEYS WON <b>+'+keysWon+' 🔑</b>';
+    if(unlocks)line+=' · UNLOCKED <b>'+unlocks+'</b>';
+    stats.innerHTML=line;
+  }
+  const list=document.getElementById('slotSummaryList');
+  if(list)list.innerHTML=rows.join('');
+  summary.classList.add('open');
+  playSound(unlocks?'slotJackpot':(keysWon?'slotWin':'slotLose'));
+}
+function closeSlotSummary(){
+  const summary=document.getElementById('slotSummary');
+  if(summary)summary.classList.remove('open');
+}
+function runSlotMultiSpin(spinId,outcomes,cost){
+  const results=[];
+  const count=outcomes.length;
+  const step=360/SLOT_WHEEL.length;
+  const stepMs=SLOT_MULTI_STEP_MS;
+  let position=0;
+  const advance=()=>{
+    if(spinId!==gamble.spinId||!gamble.busy)return;
+    if(position>=count){
+      gamble.busy=false;
+      gamble.busyText='';
+      gamble.flashUntil=performance.now()+1600;
+      renderSlotPanel();
+      if(gameMode==='lobby'&&slotPanelOpen())openSlotSummary(results,cost);
+      return;
+    }
+    const spinIndex=position;
+    const type=outcomes[spinIndex];
+    const index=pickWheelIndex(type);
+    gamble.wheelIndex=index;
+    const jitter=(Math.random()-.5)*step*.52;
+    const currentRotation=((gamble.wheelRotation%360)+360)%360;
+    const targetRotation=(((-index*step+jitter)%360)+360)%360;
+    const delta=(targetRotation-currentRotation+360)%360;
+    gamble.wheelRotation+=360*(count>5?3:4)+delta;
+    const wheel=document.getElementById('prizeWheel');
+    if(wheel){
+      wheel.style.transitionDuration=(stepMs/1000)+'s';
+      wheel.style.transform='rotate('+gamble.wheelRotation+'deg)';
+    }
+    const stage=document.getElementById('slotWindow');
+    if(stage)stage.classList.remove('win','jackpot','lose','rpg');
+    gamble.busyText='SPINNING '+(spinIndex+1)+' / '+count+'…';
+    const result=document.getElementById('slotResult');
+    if(result){result.textContent=gamble.busyText;result.className='slot-result';}
+    // The 3D wheel on the stand mirrors each panel result in turn.
+    const wheel3d=slotMachine.userData.wheel;
+    if(wheel3d){
+      const turn=Math.PI*2;
+      const targetAngle=(index*step-jitter)*Math.PI/180;
+      const currentAngle=wheel3d.rotation.z;
+      const offset=((targetAngle-currentAngle)%turn+turn)%turn;
+      gamble.wheel3dStart=currentAngle;
+      gamble.wheel3dTarget=currentAngle+turn*(count>5?2:3)+offset;
+    }
+    gamble.spinStart=performance.now();
+    gamble.spinDur=stepMs+30;
+    clearTimeout(gamble.tickTimer);
+    let tickDelay=40;
+    const tick=()=>{
+      if(spinId!==gamble.spinId||!gamble.busy)return;
+      playSound('slotTick');
+      tickDelay=Math.min(stepMs*.55,tickDelay*1.12);
+      gamble.tickTimer=setTimeout(tick,tickDelay);
+    };
+    tick();
+    setTimeout(()=>{
+      if(spinId!==gamble.spinId||!gamble.busy)return;
+      const payout=applySlotPayout(type);
+      results.push({type,payout});
+      gamble.lastType=type;
+      gamble.lastText=payout.text;
+      gamble.lastKind=payout.kind;
+      gamble.flashUntil=performance.now()+stepMs;
+      const st=document.getElementById('slotWindow');
+      if(st){
+        st.classList.remove('win','jackpot','lose','rpg');
+        if(payout.kind)st.classList.add(payout.kind);
+      }
+      const resultEl=document.getElementById('slotResult');
+      if(resultEl){resultEl.textContent=payout.text;resultEl.className='slot-result'+(payout.kind?' '+payout.kind:'');}
+      position+=1;
+      advance();
+    },stepMs+30);
+  };
+  advance();
+}
+function spinSlot(count=1){
+  if(typeof count!=='number'||!Number.isFinite(count))count=1;
+  count=count>=10?10:count>=5?5:1;
   if(gameMode!=='lobby'||gamble.busy)return;
-  if(progression.keys<SLOT_COST){
-    gamble.lastText='NOT ENOUGH KEYS · CLAIM DAILY QUESTS';
+  const cost=slotCost(count);
+  if(progression.keys<cost){
+    gamble.lastText='NEED '+cost+' KEYS · CLAIM DAILY QUESTS';
     gamble.lastKind='lose';
     gamble.flashUntil=performance.now()+900;
     renderSlotPanel();
     playSound('dry');
     return;
   }
-  progression.keys-=SLOT_COST;
+  progression.keys-=cost;
   saveProgression();updateKeyBadge();
   gamble.busy=true;
+  updateSlotButtons();
   gamble.spinStart=performance.now();
   gamble.spinId+=1;
   gamble.flashUntil=0;
   gamble.lastKind='';
   gamble.lastText='';
   const spinId=gamble.spinId;
+  if(count>1){
+    gamble.busyText='SPINNING 1 / '+count+'…';
+    const outcomes=Array.from({length:count},()=>rollSlotOutcome());
+    runSlotMultiSpin(spinId,outcomes,cost);
+    return;
+  }
+  gamble.spinDur=SLOT_SPIN_MS+180;
+  gamble.busyText='SPINNING…';
   const type=rollSlotOutcome();
   const index=pickWheelIndex(type);
   gamble.wheelIndex=index;
@@ -3389,13 +3554,15 @@ function spinSlot(){
   gamble.wheelRotation+=360*6+delta;
   buildWheelDom();
   const wheel=document.getElementById('prizeWheel');
-  if(wheel)wheel.style.transform='rotate('+gamble.wheelRotation+'deg)';
+  if(wheel){
+    wheel.style.transitionDuration='';
+    wheel.style.transform='rotate('+gamble.wheelRotation+'deg)';
+  }
   const stage=document.getElementById('slotWindow');
   if(stage)stage.classList.remove('win','jackpot','lose','rpg');
   const result=document.getElementById('slotResult');
   if(result){result.textContent='SPINNING…';result.className='slot-result';}
-  const spinner=document.getElementById('slotSpin');
-  if(spinner){spinner.disabled=true;spinner.textContent='SPINNING…';}
+  updateSlotButtons();
   // The 3D wheel on the stand mirrors the panel result.
   const wheel3d=slotMachine.userData.wheel;
   if(wheel3d){
@@ -3827,9 +3994,9 @@ function upsertRemote(message){
 function applyRemoteHit(message){
   const damage=Math.max(0,Math.min(150,Math.round(message.damage||0)));
   if(!damage)return;
-  // Katana parry: bounce the shooter's own hit back at them. Reflected hits
-  // carry a flag so two katanas cannot bounce the same shot forever.
-  if(player.slot===11&&player.hp>0&&gameMode!=='lobby'&&!message.reflected){
+  // Katana guard parry: bounce the shooter's own hit back at them. Reflected
+  // hits carry a flag so two katanas cannot bounce the same shot forever.
+  if(katanaGuardActive()&&!message.reflected){
     const remote=remotePlayers.get(message.from);
     const target=remote?new THREE.Vector3(remote.group.position.x,remote.group.position.y+1.35,remote.group.position.z):null;
     katanaDeflectVisual(target);
@@ -3851,6 +4018,7 @@ function applyRemoteHit(message){
     player.hp=100;
     player.pos.set(0,2.2,duel.active?duelSpawnZ():27);
     player.vertical=0;
+    player.guarding=false;updateAmmoHud();
     healthBarEl.style.width='100%';
     hpTextEl.textContent=100;
     showMessage('KILLED BY '+(message.name||'PLAYER'));
@@ -4211,7 +4379,7 @@ function enterLobby(){
   bots.forEach(b=>b.root.visible=false);
   player.pos.set(0,2.2,6);player.vertical=0;player.hp=100;
   player.yaw=0;player.cameraYaw=0;player.pitch=0;player.avatarYaw=0;
-  player.reloading=false;player.sliding=false;player.crouching=false;
+  player.reloading=false;player.sliding=false;player.crouching=false;player.guarding=false;
   healthBarEl.style.width='100%';hpTextEl.textContent=100;
   weaponView.visible=false;
   clearProjectiles();cancelBurst();
@@ -4528,7 +4696,7 @@ function dbgRefresh(){
   const currentWeapon=weaponDef(player.slot);
   const ammo=player.ammo[currentWeapon.id];
   const hasMag=!!currentWeapon.mag;
-  const states=[player.sliding?'SLIDE':'',player.crouching&&!player.sliding?'CROUCH':'',player.grounded?'GROUND':'AIR',player.aiming?'AIM':'',player.reloading?'RELOAD':''].filter(Boolean).join(' ')||'IDLE';
+  const states=[player.sliding?'SLIDE':'',player.crouching&&!player.sliding?'CROUCH':'',player.grounded?'GROUND':'AIR',player.aiming?'AIM':'',player.guarding?'GUARD':'',player.reloading?'RELOAD':''].filter(Boolean).join(' ')||'IDLE';
   const rows=[
     ['fps',dbg.fps.toFixed(0)+(dbg.fps?' ('+(1000/dbg.fps).toFixed(1)+'ms)':'')],
     ['mode',gameMode],
@@ -4683,12 +4851,20 @@ function closePanel(id){
   if(closeProgress)closeProgress.onclick=()=>closePanel('progressPanel');
   if(closeLeaderboard)closeLeaderboard.onclick=()=>closePanel('leaderboardPanel');
   const slotSpinButton=document.getElementById('slotSpin');
+  const slotSpin5Button=document.getElementById('slotSpin5');
+  const slotSpin10Button=document.getElementById('slotSpin10');
   const slotCloseButton=document.getElementById('slotClose');
-  if(slotSpinButton)slotSpinButton.onclick=spinSlot;
+  if(slotSpinButton)slotSpinButton.onclick=()=>spinSlot(1);
+  if(slotSpin5Button)slotSpin5Button.onclick=()=>spinSlot(5);
+  if(slotSpin10Button)slotSpin10Button.onclick=()=>spinSlot(10);
   if(slotCloseButton)slotCloseButton.onclick=closeSlotPanel;
   if(slotPromptElement)slotPromptElement.onclick=openSlotPanel;
   const gamblePanel=document.getElementById('gamblePanel');
   if(gamblePanel)gamblePanel.addEventListener('click',event=>{if(event.target===gamblePanel)closeSlotPanel();});
+  const slotSummary=document.getElementById('slotSummary');
+  if(slotSummary)slotSummary.addEventListener('click',event=>{if(event.target===slotSummary)closeSlotSummary();});
+  const slotSummaryClose=document.getElementById('slotSummaryClose');
+  if(slotSummaryClose)slotSummaryClose.onclick=()=>{closeSlotSummary();playSound('ui');};
   const progressPanel=document.getElementById('progressPanel');
   if(progressPanel)progressPanel.addEventListener('click',event=>{
     if(event.target===progressPanel){closePanel('progressPanel');return;}
@@ -4793,7 +4969,7 @@ renderProgressPanel();
 updateKeyBadge();
 updateBindsDisplay();
 
-window.BEATHIM={player,bots,scene,camera,keys,weapons,THREE,startGame,setWeapon,useWeapon,reloadWeapon,damageFor,damageBot,hitBot,blocked,scytheDash,dbg,dbgToggle,dbgSetFly,update,setFly:dbgSetFly,aimbot,remotePlayers,net,duel,single,profiles,muzzleWorldPosition,spawnBulletTracer,botHasLineOfSight,mode:()=>gameMode,netSkin:()=>netSkin,netName:()=>netName,inviteDuel,startDuel,enterLobby,renderLobbyList,progression,cpu,weaponDef,renderWeaponPickers,startCpuMode,enterRange,rangeTargets,rangeStats,decals,playSound,claimQuest,openChest,equipWrap,WRAPS,DAILY_QUESTS,gamble,spinSlot,openSlotPanel,closeSlotPanel,applySlotPayout,SLOT_MACHINE_POS,SLOT_WHEEL,forceWeapon,fireRocket,projectiles,applyRemoteHit};
+window.BEATHIM={player,bots,scene,camera,keys,weapons,THREE,startGame,setWeapon,useWeapon,reloadWeapon,damageFor,damageBot,hitBot,blocked,scytheDash,dbg,dbgToggle,dbgSetFly,update,setFly:dbgSetFly,aimbot,remotePlayers,net,duel,single,profiles,muzzleWorldPosition,spawnBulletTracer,botHasLineOfSight,mode:()=>gameMode,netSkin:()=>netSkin,netName:()=>netName,inviteDuel,startDuel,enterLobby,renderLobbyList,progression,cpu,weaponDef,renderWeaponPickers,startCpuMode,enterRange,rangeTargets,rangeStats,decals,playSound,claimQuest,openChest,equipWrap,WRAPS,DAILY_QUESTS,gamble,spinSlot,openSlotPanel,closeSlotPanel,closeSlotSummary,renderSlotPanel,slotCost,SLOT_COSTS:{...SLOT_BULK_COSTS,1:SLOT_COST},SLOT_TABLE,SLOT_WHEEL,applySlotPayout,SLOT_MACHINE_POS,forceWeapon,fireRocket,projectiles,applyRemoteHit,katanaGuardState:()=>({active:katanaGuardActive(),blend:katanaGuardBlend,pos:katanaViewRef?[katanaViewRef.position.x,katanaViewRef.position.y,katanaViewRef.position.z]:null,rot:katanaViewRef?[katanaViewRef.rotation.x,katanaViewRef.rotation.y,katanaViewRef.rotation.z]:null})};
 
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera);dbg.frames++;dbg.acc+=dt;if(dbg.acc>=.5){dbg.fps=dbg.frames/dbg.acc;dbg.frames=0;dbg.acc=0;}if(dbg.open)dbgRefresh();} loop();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
