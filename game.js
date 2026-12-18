@@ -48,7 +48,7 @@ const WEAPON_CATALOG=[
   {id:5,name:'SNIPER',short:'SNIPER',category:'primary',slot:'PRIMARY',base:5,rate:900,mag:4,reserve:16,damage:{body:34,head:100},price:0,icon:'sniper',desc:'ONE-SHOT HEADS'},
   {id:6,name:'VIPER SMG',short:'VIPER',category:'primary',slot:'PRIMARY',base:0,rate:80,mag:32,reserve:128,damage:{body:6,head:9},price:3,icon:'smg',desc:'SPRAY & PRAY'},
   {id:7,name:'BURST RIFLE',short:'BURST',category:'primary',slot:'PRIMARY',base:0,rate:780,mag:9,reserve:36,damage:{body:13,head:18},price:5,icon:'burst',desc:'3-ROUND BURST',burst:{count:3,interval:90,cooldown:600}},
-  {id:8,name:'BREACHER',short:'BREACHER',category:'primary',slot:'PRIMARY',base:0,rate:750,mag:6,reserve:30,damage:{body:36,head:48},price:6,icon:'shotgun',desc:'CLOSE-RANGE CANNON'},
+  {id:8,name:'SHOTGUN',short:'SHOTGUN',category:'primary',slot:'PRIMARY',base:0,rate:800,mag:6,reserve:30,damage:{body:6,head:8},price:6,icon:'shotgun',desc:'PUMP-ACTION SPREAD',pellets:6,spread:.06},
   {id:9,name:'LONGSHOT DMR',short:'LONGSHOT',category:'primary',slot:'PRIMARY',base:5,rate:420,mag:8,reserve:40,damage:{body:26,head:60},price:8,icon:'dmr',desc:'SEMI-AUTO SCOUT'},
   {id:10,name:'WASP',short:'WASP',category:'secondary',slot:'SECONDARY',base:1,rate:110,mag:18,reserve:72,damage:{body:5,head:8},price:3,icon:'machinepistol',desc:'AUTO PISTOL'},
   {id:11,name:'KATANA',short:'KATANA',category:'melee',slot:'MELEE',base:4,rate:480,damage:{body:34,head:34},price:4,icon:'katana',desc:'QUICK DASH BLADE'},
@@ -107,7 +107,10 @@ let weaponClip=null, weaponBolt=null, equippedWrap=null;
 function applyWrapTrim(base,def){
   if(!equippedWrap)return;
   const wrapColor=equippedWrap.color, trim=mat(wrapColor,wrapColor);
-  if(def&&def.id===7){
+  if(def&&def.id===8){
+    part(new THREE.BoxGeometry(.18,.025,.42),trim,[0,.155,-.3]);
+    part(new THREE.BoxGeometry(.22,.03,.3),trim,[0,.055,.36]);
+  }else if(def&&def.id===7){
     part(new THREE.BoxGeometry(.12,.025,.64),trim,[0,.446,-.4]);
     part(new THREE.BoxGeometry(.03,.12,.32),trim,[.2,.04,-.42]);
     part(new THREE.BoxGeometry(.03,.12,.32),trim,[-.2,.04,-.42]);
@@ -134,7 +137,35 @@ function rebuildWeapon(){
   while(weaponView.children.length)weaponView.remove(weaponView.children[0]);
   const def=weaponDef(player.slot),base=def.base;
   weaponView.scale.setScalar(base===0?.72:base===5?.92:base===6?.94:1);
-  if(def.id===11){
+  if(def.id===8){
+    // Shotgun: pump-action silhouette with tube magazine, ribbed fore-end and side shells.
+    const sgBody=mat(0x151a22),sgSteel=mat(0x333c49),sgPoly=mat(0x1d232d),sgWood=mat(0x6b4329),sgRed=mat(0xb84138),sgBrass=mat(0xc7a04b);
+    part(new THREE.BoxGeometry(.28,.24,.5),sgBody,[0,.02,-.3]);
+    part(new THREE.CylinderGeometry(.062,.062,1.55,10),sgSteel,[0,.11,-1.25],[Math.PI/2,0,0]);
+    part(new THREE.BoxGeometry(.05,.03,1.32),sgSteel,[0,.182,-1.17]);
+    part(new THREE.CylinderGeometry(.05,.05,1.05,10),sgSteel,[0,-.02,-1.02],[Math.PI/2,0,0]);
+    part(new THREE.CylinderGeometry(.072,.072,.06,10),sgSteel,[0,.11,-2.0],[Math.PI/2,0,0]);
+    // Pump fore-end (animated by weaponBolt).
+    const pump=new THREE.Group();
+    const pumpBody=new THREE.Mesh(new THREE.BoxGeometry(.21,.17,.52),sgPoly);pumpBody.castShadow=true;pump.add(pumpBody);
+    for(let i=0;i<5;i++){const rib=new THREE.Mesh(new THREE.BoxGeometry(.225,.18,.035),sgBody);rib.position.z=-.2+i*.1;rib.castShadow=true;pump.add(rib);}
+    pump.position.set(0,-.02,-1.02);
+    weaponView.add(pump);weaponBolt=pump;
+    // Stock and grip.
+    part(new THREE.BoxGeometry(.22,.2,.55),sgWood,[0,-.06,.34]);
+    part(new THREE.BoxGeometry(.25,.26,.1),sgPoly,[0,-.09,.64]);
+    part(new THREE.BoxGeometry(.16,.3,.18),sgBody,[0,-.24,-.06],[-.2,0,0]);
+    part(new THREE.BoxGeometry(.2,.05,.32),sgBody,[0,-.2,-.3]);
+    part(new THREE.BoxGeometry(.04,.12,.04),sgSteel,[0,-.13,-.28]);
+    // Bead sight and shell carrier.
+    part(new THREE.SphereGeometry(.03,8,6),accentMat,[0,.21,-1.84]);
+    part(new THREE.BoxGeometry(.02,.14,.34),sgBody,[-.15,.02,-.22]);
+    for(let i=0;i<3;i++){
+      part(new THREE.CylinderGeometry(.035,.035,.15,8),sgRed,[-.17,.01,-.11-i*.105]);
+      part(new THREE.CylinderGeometry(.038,.038,.04,8),sgBrass,[-.17,.09,-.11-i*.105]);
+    }
+    part(new THREE.BoxGeometry(.02,.12,.22),sgSteel,[.145,.04,-.32]);
+  }else if(def.id===11){
     // Katana: straight silver blade, round dark tsuba and long navy grip.
     const bladeMat=mat(0xd8dde5),guardMat=mat(0x15131d),gripMat=mat(0x1a2038),bandMat=mat(0x2b3352);
     const katana=new THREE.Group();
@@ -298,7 +329,8 @@ function rebuildWeapon(){
   if(base===0||base===1||base===5||base===6)addWeaponHands();
   if(weaponClip){weaponClip.userData.home=weaponClip.position.clone();weaponClip.userData.homeRot=weaponClip.rotation.clone();}
   if(weaponBolt){weaponBolt.userData.home=weaponBolt.position.clone();}
-  if(def.id===6)muzzleLocal.set(0,.1,-1.42);
+  if(def.id===8)muzzleLocal.set(0,.11,-2.04);
+  else if(def.id===6)muzzleLocal.set(0,.1,-1.42);
   else if(def.id===7)muzzleLocal.set(0,.12,-2.3);
   else if(base===0)muzzleLocal.set(0,.12,-2.12);
   else if(base===1)muzzleLocal.set(0,.06,-.9);
@@ -540,6 +572,18 @@ function buildSmgGunModel(){
     gunPart(gun,new THREE.BoxGeometry(.03,.05,.05),tpGunAccent,side*.14,.13,-.1);
   }
   gunPart(gun,new THREE.BoxGeometry(.08,.06,.16),tpGunSteel,-.15,.12,-.12);
+  return gun;
+}
+function buildShotgunGunModel(){
+  const gun=new THREE.Group();
+  gunPart(gun,new THREE.BoxGeometry(.24,.22,.5),tpGunDark,0,.02,.05);
+  gunPart(gun,new THREE.CylinderGeometry(.058,.058,1.35,10),tpGunSteel,0,.1,.98,[Math.PI/2,0,0]);
+  gunPart(gun,new THREE.CylinderGeometry(.048,.048,.9,10),tpGunSteel,0,-.04,.82,[Math.PI/2,0,0]);
+  gunPart(gun,new THREE.BoxGeometry(.19,.14,.42),tpGunDark,0,-.04,.82);
+  gunPart(gun,new THREE.BoxGeometry(.22,.18,.5),tpGunWood,0,-.04,-.45);
+  gunPart(gun,new THREE.BoxGeometry(.24,.22,.08),tpGunDark,0,-.06,-.72);
+  gunPart(gun,new THREE.BoxGeometry(.14,.26,.16),tpGunDark,0,-.2,.02,[-.2,0,0]);
+  gunPart(gun,new THREE.BoxGeometry(.04,.04,.06),tpGunAccent,0,.17,1.55);
   return gun;
 }
 function buildKatanaGunModel(){
@@ -1607,9 +1651,7 @@ function isVisibleWorldObject(object){
   }
   return true;
 }
-function firstShotHit(){
-  const ray=new THREE.Raycaster();
-  ray.setFromCamera(new THREE.Vector2(0,0),camera);
+function firstHitForRay(ray){
   const hits=ray.intersectObjects(scene.children,true);
   for(const hit of hits){
     if(isViewmodelObject(hit.object))continue;
@@ -1628,6 +1670,11 @@ function firstShotHit(){
     return {hit,bot:null,remote:null,wall:true};
   }
   return null;
+}
+function firstShotHit(){
+  const ray=new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(0,0),camera);
+  return firstHitForRay(ray);
 }
 function hitBot(){
   const result=firstShotHit();
@@ -1962,6 +2009,97 @@ function spawnTracer(){
   weaponView.add(flash);
   setTimeout(()=>weaponView.remove(flash),55);
 }
+function fireShotgunRound(def){
+  const origin=camera.position.clone();
+  const forward=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation).normalize();
+  const right=new THREE.Vector3(1,0,0).applyEuler(camera.rotation).normalize();
+  const up=new THREE.Vector3(0,1,0).applyEuler(camera.rotation).normalize();
+  const from=muzzleWorldPosition();
+  const count=Math.max(1,def.pellets||6),spread=def.spread||.06;
+  const pellets=[];
+  for(let i=0;i<count;i++){
+    const dir=forward.clone();
+    if(i>0){
+      const angle=Math.random()*Math.PI*2,radius=spread*Math.sqrt(Math.random());
+      dir.addScaledVector(right,Math.cos(angle)*radius).addScaledVector(up,Math.sin(angle)*radius).normalize();
+    }
+    const result=firstHitForRay(new THREE.Raycaster(origin.clone(),dir));
+    const end=result?.hit?.point?result.hit.point.clone():origin.clone().addScaledVector(dir,70);
+    pellets.push({result,end});
+    spawnBulletTracer(from,end,TRACER_PLAYER,.026);
+  }
+  const now=performance.now();
+  if(now-(spawnTracer.lastSent||0)>90){
+    spawnTracer.lastSent=now;
+    for(const p of pellets.slice(0,3))net.send({t:'shot',o:[from.x,from.y,from.z],e:[p.end.x,p.end.y,p.end.z],w:player.slot});
+  }
+  const flash=new THREE.Mesh(new THREE.SphereGeometry(.15,8,8),mat(0xffe78a,0xffa31a));
+  flash.position.copy(muzzleLocal);
+  weaponView.add(flash);
+  setTimeout(()=>weaponView.remove(flash),60);
+  resolveShotgunPellets(pellets);
+}
+function resolveShotgunPellets(pellets){
+  const botHits=new Map(),remoteHits=new Map(),targetHits=new Map();
+  let wallHits=0,friendly=false;
+  const addHit=(map,key,result,headshot)=>{
+    const entry=map.get(key)||{damage:0,head:false,hits:0,hit:result.hit};
+    entry.damage+=damageFor(player.slot,headshot);entry.head=entry.head||headshot;entry.hits++;entry.hit=result.hit;
+    map.set(key,entry);
+  };
+  for(const pellet of pellets){
+    const result=pellet.result;if(!result)continue;
+    if(result.wall){wallHits++;spawnBulletDecal(result.hit);spawnImpactSparks(result.hit,0xffd45c);continue;}
+    const headshot=result.hit.object.userData.hitZone==='head';
+    if(result.rangeTarget){addHit(targetHits,result.rangeTarget,result,headshot);continue;}
+    if(result.bot){
+      if(isCpuMode()&&cpu.mode==='tdm'&&result.bot.team==='blue'){friendly=true;continue;}
+      addHit(botHits,result.bot,result,headshot);continue;
+    }
+    if(result.remote)addHit(remoteHits,result.remote,result,headshot);
+  }
+  let message='',damaged=false;
+  for(const [target,entry] of targetHits){
+    const hit=entry.hit,destroyed=damageRangeTarget(target,entry.damage);
+    spawnImpactSparks(hit,entry.head?0xffd45c:0x7ee5ff);
+    recordStat('hits');if(entry.head)recordStat('headshots');
+    showHit(entry.damage,destroyed?'kill':entry.head?'headshot':'body');
+    if(destroyed){showKillMarker();message='TARGET DOWN';}
+    else if(!message)message=entry.head?'TARGET HEAD':'TARGET HIT';
+    damaged=true;
+  }
+  for(const [bot,entry] of botHits){
+    const hit=entry.hit;
+    if(hit.object.material&&hit.object.material.emissive){
+      hit.object.material.emissive.setHex(0xffffff);
+      setTimeout(()=>{if(hit.object.material&&hit.object.material.emissive)hit.object.material.emissive.setHex(bot.team==='blue'?cyan:pink);},80);
+    }
+    spawnImpactSparks(hit,0xff6f91);
+    const killed=damageBot(bot,entry.damage);
+    recordStat('hits');if(entry.head)recordStat('headshots');
+    showHit(entry.damage,killed?'kill':entry.head?'headshot':'body');
+    if(killed){showKillMarker();message=entry.head?'HEADSHOT KILL':'ELIMINATED';}
+    else message=entry.head?'HEADSHOT':'BODY SHOT';
+    damaged=true;
+  }
+  for(const [remote,entry] of remoteHits){
+    const hit=entry.hit;
+    net.send({t:'hit',to:remote.id,damage:entry.damage,name:netName});
+    if(hit.object.material&&hit.object.material.emissive){
+      hit.object.material.emissive.setHex(0xffffff);
+      setTimeout(()=>{if(hit.object.material&&hit.object.material.emissive)hit.object.material.emissive.setHex(0x000000);},90);
+    }
+    spawnImpactSparks(hit,remote.skin||0xff6f91);
+    recordStat('hits');if(entry.head)recordStat('headshots');
+    showHit(entry.damage,entry.head?'headshot':'body');
+    message=(entry.head?'HEADSHOT ':'HIT ')+remote.name;
+    damaged=true;
+  }
+  if(friendly&&!damaged)message='FRIENDLY FIRE';
+  else if(!damaged&&wallHits){message='WALL HIT';playSound('impact');}
+  if(message)showMessage(message);
+  if(damaged)playSound('hit');
+}
 function scytheDash(){
   if(matchFrozen())return;
   if(player.scytheCooldown>0){showMessage('SCYTHE COOLING');return;}
@@ -2015,8 +2153,13 @@ function useWeapon(){
     return;
   }
   if(a.mag<=0){playSound('dry');reloadWeapon();return;}
-  a.mag--;updateAmmoHud();recordStat('shots');playSound('shot',{base:def.base});
+  a.mag--;updateAmmoHud();recordStat('shots');playSound('shot',{base:def.base,shotgun:!!def.pellets});
   if(a.mag<=0)reloadWeapon();
+  if(def.pellets){
+    weaponAnim.recoil=1.3;weaponAnim.bolt=1.5;
+    fireShotgunRound(def);
+    return;
+  }
   weaponAnim.recoil=1;weaponAnim.bolt=1;spawnTracer();hitBot();
 }
 function doQuickMelee(){
@@ -2387,6 +2530,7 @@ function playSound(name,options={}){
   try{
     if(name==='shot'){
       const base=options.base??0;
+      if(options.shotgun){noiseBurst(.28,.34,900);tone(78,.18,'square',.16,-55);return;}
       noiseBurst(base===5?.18:.1,base===5?.42:.3,base===5?900:1800);
       tone(base===5?95:140,.1,'square',.12,-60);
       if(base===1)noiseBurst(.06,.16,2600);
@@ -3089,6 +3233,9 @@ function makeRemoteAvatar(color,name,tagColor=color){
   guns.smg=buildSmgGunModel();
   guns.smg.visible=false;
   gunRig.add(guns.smg);
+  guns.shotgun=buildShotgunGunModel();
+  guns.shotgun.visible=false;
+  gunRig.add(guns.shotgun);
   guns.katana=buildKatanaGunModel();
   guns.katana.visible=false;
   gunRig.add(guns.katana);
@@ -3136,7 +3283,7 @@ function upsertRemote(message){
   const guns=remote.group.userData.guns;
   if(guns){
     const base=weaponDef(remote.slot).base;
-    const wanted=remote.slot===11?'katana':remote.slot===7?'burst':remote.slot===6?'smg':String(base);
+    const wanted=remote.slot===8?'shotgun':remote.slot===11?'katana':remote.slot===7?'burst':remote.slot===6?'smg':String(base);
     for(const key in guns)guns[key].visible=key===wanted;
   }
   remote.hp=message.hp;

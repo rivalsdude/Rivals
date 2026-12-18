@@ -144,7 +144,7 @@ the match is over.
   restores 25 HP and starts the next one after 3s; player death ends the run.
   The report shows the wave reached and eliminations.
 - **Gun Game** — the player advances through
-  `GUN_GAME_GUNS = [AR, WASP, BREACHER, SNIPER, LONGSHOT, GREATSWORD]`; each kill
+  `GUN_GAME_GUNS = [AR, WASP, SHOTGUN, SNIPER, LONGSHOT, GREATSWORD]`; each kill
   upgrades and the last gun wins. Red bots can win by reaching 8 kills.
 
 Every mode ends on the shared `#singleReport` overlay with `MATCH WON` or
@@ -181,6 +181,9 @@ and melees reuse a base archetype but keep their own stats, model trim and wrap.
 - the Burst Rifle (id 7) fires 3-round bursts 90ms apart, then waits 600ms
   after the third shot before another burst; switching weapons or reloading
   cancels queued burst shots
+- the Shotgun (id 8, formerly Breacher) is a pump-action weapon that fires 6
+  spread pellets per shell, aggregating pellet damage per target, with custom
+  first-person and third-person models
 - the Viper SMG, Burst Rifle and Katana have custom first-person and
   third-person models; the Burst Rifle has an open rectangular top carry frame
   with a toothed rail and slotted muzzle brake, the Katana a silver blade,
