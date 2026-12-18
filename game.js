@@ -51,7 +51,7 @@ const WEAPON_CATALOG=[
   {id:8,name:'SHOTGUN',short:'SHOTGUN',category:'primary',slot:'PRIMARY',base:0,rate:800,mag:6,reserve:30,damage:{body:6,head:8},price:6,icon:'shotgun',desc:'PUMP-ACTION SPREAD',pellets:6,spread:.06},
   {id:9,name:'LONGSHOT DMR',short:'LONGSHOT',category:'primary',slot:'PRIMARY',base:5,rate:420,mag:8,reserve:40,damage:{body:26,head:60},price:8,icon:'dmr',desc:'SEMI-AUTO SCOUT'},
   {id:10,name:'WASP',short:'WASP',category:'secondary',slot:'SECONDARY',base:1,rate:110,mag:18,reserve:72,damage:{body:5,head:8},price:3,icon:'machinepistol',desc:'AUTO PISTOL'},
-  {id:11,name:'KATANA',short:'KATANA',category:'melee',slot:'MELEE',base:4,rate:480,damage:{body:34,head:34},price:4,icon:'katana',desc:'QUICK DASH BLADE'},
+  {id:11,name:'KATANA',short:'KATANA',category:'melee',slot:'MELEE',base:4,rate:480,damage:{body:34,head:34},price:4,icon:'katana',desc:'REFLECTS SHOTS BACK'},
   {id:12,name:'TITAN HAMMER',short:'HAMMER',category:'melee',slot:'MELEE',base:2,rate:820,damage:{body:46,head:52},price:5,icon:'hammer',desc:'SLOW DEVASTATION'},
   {id:13,name:'GREATSWORD',short:'GREATSWORD',category:'melee',slot:'MELEE',base:4,rate:900,damage:{body:55,head:55},price:7,icon:'greatsword',desc:'HEAVY DASH CLEAVE'},
   {id:14,name:'RPG',short:'RPG',category:'primary',slot:'PRIMARY',base:6,rate:1100,mag:1,reserve:3,damage:{body:100,head:100},price:0,icon:'rpg',desc:'EXPLOSIVE ROCKETS',wheelOnly:true}
@@ -640,22 +640,39 @@ function buildFighter(color,accent=color){
 }
 function animateFighter(root,dt,speed=0,reload=0){
   const parts=root.userData.parts;if(!parts)return;
-  const phase=(root.userData.walkPhase||0)+dt*Math.max(1,speed*1.9);
-  root.userData.walkPhase=phase;
-  const blend=Math.min(1,speed/6),swing=Math.sin(phase)*blend;
-  const aim=reload?-.75:0;
-  if(parts.leftLeg)parts.leftLeg.rotation.x=-swing*.7;
-  if(parts.rightLeg)parts.rightLeg.rotation.x=swing*.7;
-  if(parts.leftBoot)parts.leftBoot.rotation.x=-swing*.55;
-  if(parts.rightBoot)parts.rightBoot.rotation.x=swing*.55;
-  if(parts.leftKnee)parts.leftKnee.rotation.x=-swing*.55;
-  if(parts.rightKnee)parts.rightKnee.rotation.x=swing*.55;
-  if(parts.leftArm)parts.leftArm.rotation.x=swing*.55;
-  if(parts.rightArm)parts.rightArm.rotation.x=-swing*.45+aim;
-  if(parts.leftGlove)parts.leftGlove.rotation.x=swing*.55;
-  if(parts.rightGlove)parts.rightGlove.rotation.x=-swing*.45+aim;
-  if(parts.torso)parts.torso.rotation.z=swing*.035;
-  if(parts.head)parts.head.rotation.y=Math.sin(phase*.4)*.06;
+  const data=root.userData;
+  // Smooth the stride speed and limb rotations so starts, stops, turns and
+  // direction changes never snap. Air tuck is supplied by the bot physics.
+  const targetSpeed=Math.max(0,speed);
+  data.animSpeed=(data.animSpeed??targetSpeed)+(targetSpeed-(data.animSpeed??targetSpeed))*(1-Math.exp(-dt*10));
+  const stride=data.animSpeed,moving=Math.min(1,stride/1.6);
+  const cadence=5.2+Math.min(5.2,stride*.85);
+  data.walkPhase=(data.walkPhase||0)+dt*cadence*moving;
+  data.idleClock=(data.idleClock||0)+dt;
+  const phase=data.walkPhase,swing=Math.sin(phase)*moving*.72,contra=Math.sin(phase+Math.PI)*moving*.55;
+  const air=Math.max(0,Math.min(1,data.airBlend??0));
+  const idle=Math.sin(data.idleClock*1.7)*.018*(1-moving);
+  const aim=reload>0?-.9:0;
+  const k=Math.min(1,dt*14);
+  const ease=(object,axis,target)=>{if(!object)return;object.rotation[axis]+=(target-object.rotation[axis])*k;};
+  ease(parts.leftLeg,'x',-swing+air*.34);
+  ease(parts.rightLeg,'x',swing+air*.18);
+  ease(parts.leftBoot,'x',-swing*.6-air*.26);
+  ease(parts.rightBoot,'x',swing*.6-air*.22);
+  ease(parts.leftKnee,'x',-swing*.5-air*.46);
+  ease(parts.rightKnee,'x',swing*.5-air*.32);
+  ease(parts.leftArm,'x',contra*.55+idle-air*.32);
+  ease(parts.rightArm,'x',-contra*.35+aim*.65+idle*.5-air*.24);
+  ease(parts.leftGlove,'x',contra*.5-air*.26);
+  ease(parts.rightGlove,'x',-contra*.32+aim*.65-air*.18);
+  if(parts.torso){
+    parts.torso.rotation.z+=(swing*.04-parts.torso.rotation.z)*k;
+    parts.torso.rotation.x+=((moving?-.035:0)-parts.torso.rotation.x)*k;
+  }
+  if(parts.head){
+    const look=Math.sin(phase*.5)*.08*moving+Math.sin(data.idleClock*.65)*.05*(1-moving);
+    parts.head.rotation.y+=(look-parts.head.rotation.y)*k;
+  }
 }
 function makeBot(x,z,color,team){
   const fighter=buildFighter(color,color),root=fighter.group;
@@ -1150,10 +1167,8 @@ function startSingleRound(){
     bot.alive=index===single.botIndex;
     bot.hp=100;
     bot.root.position.copy(bot.home);
-    bot.root.scale.set(1,1,1);
-    bot.aiPath=[];bot.aiGoal=null;bot.aiGoalTimer=0;bot.aiShotCooldown=0;
-    bot.aiLosTimer=0;bot.aiLos=false;bot.aiReload=0;bot.aiSeekTimer=0;
-    bot.aiSprint=0;bot.aiCrouchTimer=0;bot.aiSlideTime=0;bot.aiSlideCooldown=0;bot.aiSlideDir=null;bot.root.rotation.x=0;
+    resetBotAiMotion(bot);
+    bot.aiShotCooldown=0;
     bot.aiAmmo=single.difficulty==='hard'?8:6;
   });
   const bot=bots[single.botIndex];
@@ -1221,23 +1236,21 @@ const CPU_GUN_TARGET=8;
 const GUN_GAME_GUNS=[0,10,8,5,9,13];
 const CPU_BLUE_SPAWNS=[[-11,0,19],[0,0,24],[11,0,19]];
 const CPU_RED_SPAWNS=[[-11,0,-19],[0,0,-24],[11,0,-19]];
-const CPU_SURVIVAL_SPAWNS=[[-15,0,-20],[15,0,-20],[-8,0,-28],[8,0,-28],[0,0,-33],[-22,0,-10]];
+const CPU_SURVIVAL_SPAWNS=[[-15,0,-20],[15,0,-20],[-8,0,-28],[8,0,-28],[0,0,-26],[-22,0,-10]];
 const CPU_RED_BOTS=[3,4,5];
 function resetCpuBot(bot){
   bot.root.visible=false;bot.alive=false;bot.hp=100;bot.respawn=0;
-  bot.root.scale.set(1,1,1);bot.root.position.copy(bot.home);bot.root.rotation.set(0,0,0);
-  bot.aiPath=[];bot.aiGoal=null;bot.aiGoalTimer=0;bot.aiShotCooldown=0;bot.aiLosTimer=0;bot.aiLos=false;
-  bot.aiReload=0;bot.aiSeekTimer=0;bot.aiSprint=0;bot.aiCrouchTimer=0;bot.aiSlideTime=0;bot.aiSlideCooldown=0;bot.aiSlideDir=null;bot.aiAmmo=8;bot.cpuPath=[];bot.cpuPathTimer=0;
+  bot.root.position.copy(bot.home);
+  resetBotAiMotion(bot);
+  bot.aiShotCooldown=0;bot.aiAmmo=8;
 }
 function spawnCpuBot(bot,position,team,hp=100){
   bot.team=team;
   bot.home.set(position[0],0,position[2]);
   bot.root.position.copy(bot.home);
-  bot.root.rotation.set(0,0,0);
-  bot.root.scale.set(1,1,1);
   bot.root.visible=true;bot.alive=true;bot.hp=hp;bot.maxHp=hp;bot.respawn=0;
-  bot.aiPath=[];bot.aiGoal=null;bot.aiGoalTimer=0;bot.aiShotCooldown=.4+Math.random()*1.1;bot.aiLosTimer=0;bot.aiLos=false;
-  bot.aiReload=0;bot.aiSeekTimer=0;bot.aiAmmo=8;bot.aiCrouchTimer=0;bot.aiSlideTime=0;bot.aiSlideCooldown=0;bot.cpuPath=[];bot.cpuPathTimer=0;
+  resetBotAiMotion(bot);
+  bot.aiShotCooldown=.4+Math.random()*1.1;bot.aiAmmo=8;
 }
 function cpuHud(){
   blueScoreEl.textContent=cpu.score.blue;
@@ -1430,6 +1443,7 @@ function updateCpuBots(dt){
   }
 }
 function updateCpuBot(bot,dt){
+  tickBotTimers(bot,dt);
   bot.aiShotCooldown=(bot.aiShotCooldown||0)-dt;
   bot.aiLosTimer=(bot.aiLosTimer||0)-dt;
   let targetPos=null,targetBot=null,targetPlayer=false;
@@ -1455,46 +1469,50 @@ function updateCpuBot(bot,dt){
     }
   }
   if(!targetPos){
-    bot.root.rotation.y+=(bot.strafe||1)*dt*.4;
+    // No opponent left: ease to a stop and slowly look around instead of spinning in place.
+    const scan=bot.aiCombatClock*.35;
+    driveBot(bot,new THREE.Vector3(),0,dt,{faceX:bot.root.position.x+Math.sin(scan)*4,faceZ:bot.root.position.z+Math.cos(scan)*4,faceRate:2.5,noJump:true});
     return;
   }
   const toTarget=targetPos.clone().sub(bot.root.position);toTarget.y=0;
   const gap=toTarget.length();
   const forward=gap>.001?toTarget.clone().normalize():new THREE.Vector3(0,0,1);
-  const side=new THREE.Vector3(-forward.z,0,forward.x).multiplyScalar(bot.strafe||1);
+  const side=new THREE.Vector3(-forward.z,0,forward.x);
+  if(bot.aiLosTimer<=0){bot.aiLosTimer=.18;bot.aiLos=botHasLineOfSight(bot,targetPos);}
+  const waveScale=cpu.mode==='survival'?1+Math.min(.45,cpu.wave*.05):1;
+  const baseSpeed=(gap>15?4.8:3.65)*waveScale;
+  const desired=new THREE.Vector3();let speed=0;
   bot.cpuPathTimer=(bot.cpuPathTimer||0)-dt;
-  if(!bot.aiLos&&bot.cpuPathTimer<=0){
-    bot.cpuPath=findBotPath(bot.root.position,targetPos);
-    bot.cpuPathTimer=1.1+Math.random()*.7;
-  }
-  if(bot.aiLos)bot.cpuPath=[];
-  let desired;
-  if(!bot.aiLos&&bot.cpuPath&&bot.cpuPath.length){
-    const waypoint=bot.cpuPath[0];
-    const toWay=waypoint.clone().sub(bot.root.position);toWay.y=0;
-    if(toWay.length()<1.6){bot.cpuPath.shift();desired=forward;}
-    else desired=toWay.normalize();
+  if(bot.aiLos){
+    // Keep moving sideways around the target instead of stopping or standing
+    // directly in front of it. Range is maintained with smooth radial steering.
+    bot.cpuPath=[];bot.aiGoal=null;
+    desired.copy(botCombatDir(bot,forward,side,gap,bot.aiBaseRange??10,dt));
+    const separation=botSeparationVector(bot);
+    if(separation)desired.addScaledVector(separation,.55);
+    speed=baseSpeed;
   }else{
-    desired=gap>12?forward:side.addScaledVector(forward,gap>7?.2:-.25);
+    if(bot.cpuPathTimer<=0){
+      const flank=chooseBotTacticalGoal(bot,targetPos,bot.root.position,4.5+Math.random()*3.5);
+      bot.cpuPath=findBotPath(bot.root.position,flank);
+      bot.cpuGoal=flank;
+      if(!bot.cpuPath.length)bot.cpuPath=findBotPath(bot.root.position,targetPos);
+      bot.cpuPathTimer=.85+Math.random()*.55;
+    }
+    if(bot.cpuPath?.length&&followBotPath(bot,desired,1.25,bot.cpuPath)){
+      speed=baseSpeed*1.14;
+      const separation=botSeparationVector(bot);
+      if(separation)desired.addScaledVector(separation,.35);
+    }else{
+      // Reached the end of the path without a firing lane: slide around cover
+      // while the next flank path is requested, so there is never a dead stop.
+      desired.copy(botCombatDir(bot,forward,side,gap,bot.aiBaseRange??10,dt));
+      bot.cpuPathTimer=Math.min(bot.cpuPathTimer,.18);
+      speed=baseSpeed*.9;
+    }
   }
   if(desired.lengthSq()>.0001)desired.normalize();
-  const speed=(gap>15?4.9:3.5)*(cpu.mode==='survival'?1+Math.min(.45,cpu.wave*.05):1);
-  const step=speed*dt;
-  const probe=bot.root.position.clone();probe.y=2.2;
-  const tryMove=(x,z)=>{
-    probe.x=x;probe.z=z;
-    if(blocked(probe))return false;
-    bot.root.position.x=x;bot.root.position.z=z;
-    return true;
-  };
-  if(!tryMove(bot.root.position.x+desired.x*step,bot.root.position.z+desired.z*step)){
-    if(!tryMove(bot.root.position.x-side.x*step,bot.root.position.z-side.z*step))bot.cpuPathTimer=0;
-  }
-  bot.root.position.x=Math.max(-37,Math.min(37,bot.root.position.x));
-  bot.root.position.z=Math.max(-37,Math.min(37,bot.root.position.z));
-  bot.root.rotation.set(0,Math.atan2(targetPos.x-bot.root.position.x,targetPos.z-bot.root.position.z),0);
-  animateFighter(bot.root,dt,speed,0);
-  if(bot.aiLosTimer<=0){bot.aiLosTimer=.18;bot.aiLos=botHasLineOfSight(bot,targetPos);}
+  driveBot(bot,desired,speed,dt,{faceX:targetPos.x,faceZ:targetPos.z,faceRate:6.4});
   if(!bot.aiLos||gap>36||bot.aiShotCooldown>0)return;
   const hard=single.difficulty==='hard';
   bot.aiShotCooldown=(hard?.55:.9)+Math.random()*(hard?.4:.8);
@@ -1508,23 +1526,488 @@ function updateCpuBot(bot,dt){
   }
   spawnBulletTracer(botMuzzlePosition(bot),aim,TRACER_ENEMY,.03);
   if(!hit)return;
-  if(targetPlayer)cpuHurtPlayer(cpu.mode==='survival'?6+Math.min(8,cpu.wave):(hard?9:6));
-  else if(targetBot)damageBot(targetBot,14+Math.random()*6,bot);
+  if(targetPlayer){
+    const damage=cpu.mode==='survival'?6+Math.min(8,cpu.wave):(hard?9:6);
+    if(!botShotAtPlayer(bot,damage))cpuHurtPlayer(damage);
+  }else if(targetBot)damageBot(targetBot,14+Math.random()*6,bot);
 }
 
 
-function botGridPoint(x,z){return {x:Math.max(-27,Math.min(27,Math.round(x/3)*3)),z:Math.max(-27,Math.min(27,Math.round(z/3)*3))};}
-function botGridWalkable(x,z){const probe=new THREE.Vector3(x,2.2,z);return !blocked(probe);}
+/* ---------------- NPC LOCOMOTION & TACTICAL AI ----------------
+ * Shared by Single Player and the CPU modes. Bots steer with acceleration,
+ * turn with interpolated yaw, strafe independently of facing, jump low cover,
+ * dodge incoming fire and use an 8-way A* grid with line-of-sight smoothing. */
+const BOT_GRID=2,BOT_NAV_LIMIT=28,BOT_GRAVITY=25;
+const BOT_GRID_DIRS=[[2,0],[-2,0],[0,2],[0,-2],[2,2],[2,-2],[-2,2],[-2,-2]];
+
+function resetBotAiMotion(bot){
+  bot.aiPath=[];bot.aiGoal=null;bot.aiGoalTimer=0;bot.aiSeekTimer=0;
+  bot.aiLosTimer=0;bot.aiLos=false;bot.aiReload=0;
+  bot.aiSprint=0;bot.aiSlideTime=0;bot.aiSlideCooldown=0;bot.aiSlideDir=null;bot.aiSlideSpeed=0;
+  bot.aiCrouchTimer=0;bot.aiCrouchBlend=1;
+  bot.aiVX=0;bot.aiVZ=0;bot.aiVY=0;bot.aiGrounded=true;bot.aiAirBlend=0;bot.aiSupport=0;
+  bot.aiJumpDir=null;bot.aiJumpTime=0;bot.aiJumpCooldown=0;bot.aiJumpBoost=0;bot.aiJumpLeap=false;
+  bot.aiDodgeTime=0;bot.aiDodgeCooldown=0;bot.aiDodgeDir=null;
+  bot.aiStrafeTimer=0;bot.aiStrafeSign=Math.random()<.5?-1:1;
+  bot.aiBaseRange=8.5+Math.random()*4.5;bot.aiRange=bot.aiBaseRange;
+  bot.aiUnstickTime=0;bot.aiUnstickDir=null;bot.aiStuckTime=0;bot.aiObstacleTimer=0;
+  bot.aiGroundSpeed=0;bot.aiYawVel=0;bot.aiCombatClock=0;
+  if(bot.aiPhaseSeed===undefined)bot.aiPhaseSeed=Math.random()*10;
+  bot.cpuPath=[];bot.cpuGoal=null;bot.cpuPathTimer=0;
+  bot.root.position.y=0;bot.root.scale.set(1,1,1);bot.root.rotation.set(0,0,0);
+}
+
+// Height-aware nav test: rootY is the bot's feet height. Low cover blocks at
+// ground level; once a jump clears its top the footprint becomes walkable.
+function botNavBlocked(x,z,y=0){
+  if(x<-worldBounds||x>worldBounds||z<-worldBounds||z>worldBounds)return true;
+  for(const a of activeSolidAreas){
+    if(inArea(a,x,z,.65)&&y<a.h-.12)return true;
+  }
+  return false;
+}
+function botSurfaceAt(x,z){
+  let top=0;
+  for(const a of activeSolidAreas){
+    if(inArea(a,x,z,.65)&&a.h>top)top=a.h;
+  }
+  return top;
+}
+function botNavClearLine(from,to){
+  const dx=to.x-from.x,dz=to.z-from.z,len=Math.hypot(dx,dz);
+  if(len<.001)return true;
+  const steps=Math.max(1,Math.ceil(len/.32));
+  for(let i=1;i<=steps;i++){
+    const t=i/steps;
+    if(botNavBlocked(from.x+dx*t,from.z+dz*t,0))return false;
+  }
+  return true;
+}
+function nearestBotGrid(x,z){
+  const gx=Math.max(-BOT_NAV_LIMIT,Math.min(BOT_NAV_LIMIT,Math.round(x/BOT_GRID)*BOT_GRID));
+  const gz=Math.max(-BOT_NAV_LIMIT,Math.min(BOT_NAV_LIMIT,Math.round(z/BOT_GRID)*BOT_GRID));
+  if(!botNavBlocked(gx,gz,0))return {x:gx,z:gz};
+  const maxRing=Math.ceil(BOT_NAV_LIMIT/BOT_GRID);
+  for(let ring=1;ring<=maxRing;ring++){
+    let best=null,bestD=Infinity;
+    for(let ix=-ring;ix<=ring;ix++)for(let iz=-ring;iz<=ring;iz++){
+      if(Math.max(Math.abs(ix),Math.abs(iz))!==ring)continue;
+      const x=gx+ix*BOT_GRID,z=gz+iz*BOT_GRID;
+      if(Math.abs(x)>BOT_NAV_LIMIT||Math.abs(z)>BOT_NAV_LIMIT||botNavBlocked(x,z,0))continue;
+      const d=(x-x)*(x-x)+(z-z)*(z-z);
+      if(d<bestD){bestD=d;best={x,z};}
+    }
+    if(best)return best;
+  }
+  return null;
+}
+function smoothBotPath(from,points){
+  if(!points.length)return [];
+  const nodes=[{x:from.x,z:from.z},...points];
+  const out=[];let index=0,guard=0;
+  while(index<nodes.length-1&&guard++<nodes.length+2){
+    let next=nodes.length-1;
+    while(next>index+1&&!botNavClearLine(nodes[index],nodes[next]))next--;
+    out.push(new THREE.Vector3(nodes[next].x,0,nodes[next].z));
+    index=next;
+  }
+  return out;
+}
 function findBotPath(from,to){
-  const start=botGridPoint(from.x,from.z),goal=botGridPoint(to.x,to.z),key=(x,z)=>x+','+z;
-  const open=[{x:start.x,z:start.z,g:0,f:0}],came=new Map(),cost=new Map([[key(start.x,start.z),0]]),dirs=[[3,0],[-3,0],[0,3],[0,-3]];
+  if(!from||!to)return [];
+  const start=nearestBotGrid(from.x,from.z),goal=nearestBotGrid(to.x,to.z);
+  if(!start||!goal)return [];
+  if(start.x===goal.x&&start.z===goal.z)return [];
+  const key=(x,z)=>x+','+z;
+  const startKey=key(start.x,start.z),goalKey=key(goal.x,goal.z);
+  const open=[{x:start.x,z:start.z,g:0,f:0}];
+  const came=new Map(),cost=new Map([[startKey,0]]),closed=new Set();
   let loops=0;
-  while(open.length&&loops++<500){
-    open.sort((a,b)=>a.f-b.f);const current=open.shift();
-    if(current.x===goal.x&&current.z===goal.z){const path=[];let node=current,k=key(node.x,node.z);while(k!==key(start.x,start.z)){path.unshift(new THREE.Vector3(node.x,0,node.z));node=came.get(k);k=key(node.x,node.z);}return path;}
-    for(const [dx,dz] of dirs){const x=current.x+dx,z=current.z+dz;if(!botGridWalkable(x,z))continue;const nk=key(x,z),ng=current.g+1;if(!cost.has(nk)||ng<cost.get(nk)){cost.set(nk,ng);came.set(nk,current);open.push({x,z,g:ng,f:ng+Math.abs(goal.x-x)+Math.abs(goal.z-z)});}}
+  while(open.length&&loops++<2600){
+    open.sort((a,b)=>a.f-b.f);
+    const current=open.shift(),ck=key(current.x,current.z);
+    if(closed.has(ck))continue;
+    closed.add(ck);
+    if(ck===goalKey){
+      const raw=[];let node=current;
+      while(!(node.x===start.x&&node.z===start.z)){
+        raw.unshift({x:node.x,z:node.z});
+        node=came.get(key(node.x,node.z));
+      }
+      // Finish at the exact goal when there is a clear final approach.
+      const end=raw[raw.length-1];
+      if(end&&(!botNavBlocked(to.x,to.z,0))&&(Math.abs(to.x-end.x)>.2||Math.abs(to.z-end.z)>.2)&&botNavClearLine(end,to)){
+        raw.push({x:to.x,z:to.z});
+      }
+      return smoothBotPath(from,raw);
+    }
+    for(const [dx,dz] of BOT_GRID_DIRS){
+      const x=current.x+dx,z=current.z+dz;
+      if(x<-BOT_NAV_LIMIT||x>BOT_NAV_LIMIT||z<-BOT_NAV_LIMIT||z>BOT_NAV_LIMIT)continue;
+      if(botNavBlocked(x,z,0))continue;
+      // Never cut across the corner of a wall on a diagonal step.
+      if(dx&&dz&&(botNavBlocked(current.x+dx,current.z,0)||botNavBlocked(current.x,current.z+dz,0)))continue;
+      const nk=key(x,z);
+      if(closed.has(nk))continue;
+      const step=dx&&dz?1.4142:1,ng=current.g+step;
+      if(cost.has(nk)&&ng>=cost.get(nk))continue;
+      cost.set(nk,ng);came.set(nk,current);
+      const ddx=Math.abs(goal.x-x)/BOT_GRID,ddz=Math.abs(goal.z-z)/BOT_GRID;
+      const h=(Math.max(ddx,ddz)+(1.4142-1)*Math.min(ddx,ddz));
+      open.push({x,z,g:ng,f:ng+h});
+    }
   }
   return [];
+}
+
+function chooseBotTacticalGoal(bot,target,from,dist){
+  const baseAngle=Math.atan2(from.x-target.x,from.z-target.z);
+  const preferred=bot.aiStrafeSign||1;
+  for(let attempt=0;attempt<12;attempt++){
+    const sign=attempt%3===0?preferred:attempt%3===1?-preferred:(Math.random()<.5?-1:1);
+    const offset=sign*(.5+Math.random()*1.35);
+    const radius=dist*(.82+Math.random()*.42);
+    const x=Math.max(-26,Math.min(26,target.x+Math.sin(baseAngle+offset)*radius));
+    const z=Math.max(-26,Math.min(26,target.z+Math.cos(baseAngle+offset)*radius));
+    if(!botNavBlocked(x,z,0))return new THREE.Vector3(x,0,z);
+  }
+  return new THREE.Vector3(
+    Math.max(-26,Math.min(26,target.x+Math.sin(baseAngle+Math.PI)*dist*.5)),0,
+    Math.max(-26,Math.min(26,target.z+Math.cos(baseAngle+Math.PI)*dist*.5))
+  );
+}
+function followBotPath(bot,desired,threshold=1.25,path=bot.aiPath){
+  if(!path||!path.length)return false;
+  let guard=0;
+  while(path.length&&guard++<3){
+    const waypoint=path[0],dx=waypoint.x-bot.root.position.x,dz=waypoint.z-bot.root.position.z;
+    const distance=Math.hypot(dx,dz);
+    const reach=path.length>1?threshold:Math.max(.7,threshold-.35);
+    if(distance<reach){path.shift();continue;}
+    desired.set(dx/distance,0,dz/distance);
+    return true;
+  }
+  return false;
+}
+function botSeparationVector(bot){
+  let x=0,z=0,any=false;
+  for(const other of bots){
+    if(other===bot||!other.alive||!other.root.visible)continue;
+    const dx=bot.root.position.x-other.root.position.x,dz=bot.root.position.z-other.root.position.z;
+    const d2=dx*dx+dz*dz;
+    if(d2>.0001&&d2<2.7*2.7){
+      const d=Math.sqrt(d2),push=(2.7-d)/2.7;
+      x+=dx/d*push;z+=dz/d*push;any=true;
+    }
+  }
+  return any?new THREE.Vector3(x,0,z):null;
+}
+function botCombatDir(bot,forward,side,gap,baseRange,dt){
+  if(!bot.aiStrafeSign)bot.aiStrafeSign=Math.random()<.5?-1:1;
+  if(!bot.aiRange)bot.aiRange=baseRange;
+  if((bot.aiStrafeTimer||0)<=0){
+    if(Math.random()<.64)bot.aiStrafeSign=-(bot.aiStrafeSign||1);
+    bot.aiStrafeTimer=1.1+Math.random()*2.0;
+    bot.aiRange=Math.max(5.5,baseRange+(Math.random()*2-1)*2.1);
+  }
+  // Orbit sideways around the target (strafe), only steering radially to keep
+  // a comfortable range instead of parking directly in the enemy's crosshair.
+  const radial=gap>bot.aiRange+1.8?.86:gap<bot.aiRange-1.8?-(gap<4.5?1:.62):Math.sin((bot.aiCombatClock||0)*1.35+(bot.aiPhaseSeed||0))*.2;
+  const orbit=(bot.aiStrafeSign||1)+Math.sin((bot.aiCombatClock||0)*2.05+(bot.aiPhaseSeed||0)*1.7)*.16;
+  const dir=side.clone().multiplyScalar(orbit).addScaledVector(forward,radial);
+  if(dir.lengthSq()<.0001)dir.copy(side);
+  return dir.normalize();
+}
+function tickBotTimers(bot,dt){
+  bot.aiCombatClock=(bot.aiCombatClock||0)+dt;
+  bot.aiDodgeCooldown=Math.max(0,(bot.aiDodgeCooldown||0)-dt);
+  if((bot.aiDodgeTime||0)>0){
+    bot.aiDodgeTime-=dt;
+    if(bot.aiDodgeTime<=0){bot.aiDodgeTime=0;bot.aiDodgeDir=null;}
+  }
+  if((bot.aiUnstickTime||0)>0){
+    bot.aiUnstickTime-=dt;
+    if(bot.aiUnstickTime<=0){bot.aiUnstickTime=0;bot.aiUnstickDir=null;}
+  }
+  if((bot.aiSlideTime||0)>0){
+    bot.aiSlideTime-=dt;
+    if(bot.aiSlideTime<=0){bot.aiSlideTime=0;bot.aiSlideDir=null;}
+  }
+  bot.aiSlideCooldown=Math.max(0,(bot.aiSlideCooldown||0)-dt);
+  bot.aiStrafeTimer=Math.max(0,(bot.aiStrafeTimer||0)-dt);
+  bot.aiCrouchTimer=Math.max(0,(bot.aiCrouchTimer||0)-dt);
+  bot.aiJumpCooldown=Math.max(0,(bot.aiJumpCooldown||0)-dt);
+}
+function tryBotJump(bot,dir=null,leap=false,vy=leap?12:8.2){
+  if(!bot||!bot.alive||!bot.root.visible)return false;
+  if(!bot.aiGrounded||(bot.aiJumpCooldown||0)>0)return false;
+  if((bot.aiSupport||0)>1.5)return false;
+  bot.aiVY=vy;bot.aiGrounded=false;
+  bot.aiJumpDir=dir?new THREE.Vector3(dir.x,0,dir.z).normalize():null;
+  bot.aiJumpTime=leap?.9:.45;bot.aiJumpLeap=!!leap;bot.aiJumpBoost=leap?7.25:4.4;
+  bot.aiJumpCooldown=leap?1.05+Math.random()*.35:.9+Math.random()*.6;
+  return true;
+}
+function botObstacleHeightAt(x,z){
+  if(Math.abs(x)>28.2||Math.abs(z)>28.2)return 99;
+  let top=0;
+  for(const a of activeSolidAreas){
+    if(inArea(a,x,z,.65)&&a.h>top)top=a.h;
+  }
+  return top>.12?top:0;
+}
+function botScanObstacleAhead(bot,dir){
+  const pos=bot.root.position;
+  if(!dir||dir.lengthSq()<.01)return null;
+  let runStart=-1,runEnd=-1,maxHeight=0;
+  for(let d=.45;d<=5.3;d+=.15){
+    const h=botObstacleHeightAt(pos.x+dir.x*d,pos.z+dir.z*d);
+    if(h){
+      if(runStart<0){
+        if(d>1.25)break;
+        runStart=d;
+      }
+      runEnd=d;maxHeight=Math.max(maxHeight,h);
+    }else if(runStart>=0)break;
+  }
+  if(runStart<0)return null;
+  const length=runEnd-runStart;
+  const landX=pos.x+dir.x*(runEnd+.85),landZ=pos.z+dir.z*(runEnd+.85);
+  const landingFree=Math.abs(landX)<28.4&&Math.abs(landZ)<28.4&&!botNavBlocked(landX,landZ,0);
+  return {start:runStart,end:runEnd,length,height:maxHeight,jumpable:maxHeight<=2.05&&length<=3.5&&landingFree};
+}
+// Local obstacle steering: when the desired line runs into solid cover that
+// cannot be vaulted, curve around it instead of grinding against the wall.
+function steerBotDirection(bot,dir){
+  const pos=bot.root.position;
+  const blockedAt=d=>botNavBlocked(pos.x+dir.x*d,pos.z+dir.z*d,pos.y);
+  if(!blockedAt(.75)&&!blockedAt(1.5))return null;
+  const obstacle=botScanObstacleAhead(bot,dir);
+  if(obstacle&&obstacle.jumpable&&bot.aiGrounded&&pos.y<.15&&(bot.aiJumpCooldown||0)<=0)return null;
+  const baseAngle=Math.atan2(dir.x,dir.z),pref=bot.aiStrafeSign||1;
+  for(const turn of [.4,.75,1.1,1.45]){
+    for(const s of [pref,-pref]){
+      const angle=baseAngle+turn*s,nx=Math.sin(angle),nz=Math.cos(angle);
+      if(botNavBlocked(pos.x+nx*.75,pos.z+nz*.75,pos.y))continue;
+      if(botNavBlocked(pos.x+nx*1.5,pos.z+nz*1.5,pos.y))continue;
+      if(botNavBlocked(pos.x+nx*2.15,pos.z+nz*2.15,pos.y))continue;
+      return new THREE.Vector3(nx,0,nz);
+    }
+  }
+  return null;
+}
+function pickBotDodgeDir(bot,threatPos){
+  const pos=bot.root.position;
+  let rx=pos.x-(threatPos?.x??player.pos.x),rz=pos.z-(threatPos?.z??player.pos.z);
+  const len=Math.hypot(rx,rz);
+  if(len<.01){rx=Math.sin(pos.x+pos.z);rz=Math.cos(pos.x-pos.z);}
+  else{rx/=len;rz/=len;}
+  const leftX=-rz,leftZ=rx;
+  const candidates=[];
+  for(const s of [1,-1]){
+    for(const back of [.22,-.28]){
+      let dx=leftX*s+rx*back,dz=leftZ*s+rz*back;
+      const length=Math.hypot(dx,dz)||1;dx/=length;dz/=length;
+      let score=(s===(bot.aiStrafeSign||1))?.25:0;
+      let hit=false;
+      for(let d=.9;d<=3.6;d+=.45){
+        if(botNavBlocked(pos.x+dx*d,pos.z+dz*d,pos.y)){score-=d*1.6;hit=true;break;}
+        score+=.3;
+      }
+      if(!hit)score+=.4;
+      candidates.push({x:dx,z:dz,score});
+    }
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  return candidates[0];
+}
+function triggerBotDodge(bot,threatPos=null,options={}){
+  if(!bot||!bot.alive||!bot.root.visible)return false;
+  if(!options.force&&((bot.aiDodgeCooldown||0)>0||(bot.aiDodgeTime||0)>0))return false;
+  const dir=pickBotDodgeDir(bot,threatPos);
+  bot.aiDodgeDir=new THREE.Vector3(dir.x,0,dir.z);
+  bot.aiDodgeTime=options.duration??(.4+Math.random()*.2);
+  bot.aiDodgeCooldown=options.cooldown??(1.6+Math.random()*1.9);
+  bot.aiSlideTime=0;bot.aiSlideDir=null;bot.aiUnstickTime=0;bot.aiUnstickDir=null;
+  if(options.jump??(Math.random()<.26)){
+    bot.aiJumpCooldown=0;
+    tryBotJump(bot,dir,false,8.4);
+  }
+  return true;
+}
+function activeHostileBots(){
+  if(gameMode==='single'&&single.active&&!single.roundOver){
+    const bot=bots[single.botIndex];
+    return bot?[bot]:[];
+  }
+  if(isCpuMode()&&!cpu.over){
+    return bots.filter(bot=>bot.alive&&bot.root.visible&&!(cpu.mode==='tdm'&&bot.team==='blue'));
+  }
+  return [];
+}
+function notifyBotsIncomingAttack(origin=null,direction=null){
+  const targets=activeHostileBots();
+  if(!targets.length)return;
+  const ox=origin?.x??player.pos.x,oz=origin?.z??player.pos.z;
+  const dlen=direction?Math.hypot(direction.x,direction.z):0;
+  for(const bot of targets){
+    if(!bot.alive||!bot.root.visible||(bot.aiDodgeCooldown||0)>0||(bot.aiDodgeTime||0)>0)continue;
+    const dx=bot.root.position.x-ox,dz=bot.root.position.z-oz,dist=Math.hypot(dx,dz);
+    if(dist<1||dist>38)continue;
+    let chance=.04;
+    if(dlen>0){
+      const dot=(dx*direction.x+dz*direction.z)/(dist*dlen);
+      if(dot>.97)chance=.32;else if(dot>.88)chance=.12;
+    }
+    if(single.active&&single.difficulty==='hard')chance*=1.15;
+    if(Math.random()<chance)triggerBotDodge(bot,{x:ox,z:oz},{duration:.42+Math.random()*.18});
+  }
+}
+function botFaceToward(bot,x,z,dt,rate=6.5){
+  const dx=x-bot.root.position.x,dz=z-bot.root.position.z;
+  if(Math.abs(dx)<.001&&Math.abs(dz)<.001){bot.aiYawVel=(bot.aiYawVel||0)*Math.max(0,1-dt*8);return;}
+  const wanted=Math.atan2(dx,dz);
+  const diff=Math.atan2(Math.sin(wanted-bot.root.rotation.y),Math.cos(wanted-bot.root.rotation.y));
+  const maxTurn=(8.8+rate*.28)*dt;
+  const step=Math.max(-maxTurn,Math.min(maxTurn,diff*(1-Math.exp(-dt*rate))));
+  bot.root.rotation.y+=step;
+  bot.aiYawVel=step/Math.max(dt,.0001);
+}
+function moveBotHorizontal(bot,dx,dz){
+  const pos=bot.root.position;
+  const beforeX=pos.x,beforeZ=pos.z;
+  const distance=Math.hypot(dx,dz),steps=Math.max(1,Math.ceil(distance/.22));
+  const sx=dx/steps,sz=dz/steps;
+  for(let i=0;i<steps;i++){
+    if(sx!==0){
+      if(!botNavBlocked(pos.x+sx,pos.z,pos.y))pos.x+=sx;
+    }
+    if(sz!==0){
+      if(!botNavBlocked(pos.x,pos.z+sz,pos.y))pos.z+=sz;
+    }
+  }
+  const minX=-BOT_NAV_LIMIT,maxX=BOT_NAV_LIMIT;
+  pos.x=Math.max(minX,Math.min(maxX,pos.x));
+  pos.z=Math.max(minX,Math.min(maxX,pos.z));
+  return Math.hypot(pos.x-beforeX,pos.z-beforeZ);
+}
+function stepBotVertical(bot,dt){
+  const pos=bot.root.position;
+  let support=botSurfaceAt(pos.x,pos.z);
+  bot.aiSupport=support;
+  if(bot.aiGrounded){
+    if(pos.y>support+.08){bot.aiGrounded=false;bot.aiVY=0;}
+    else pos.y=support;
+  }
+  if(!bot.aiGrounded){
+    bot.aiJumpTime=Math.max(0,(bot.aiJumpTime||0)-dt);
+    bot.aiVY-=BOT_GRAVITY*dt;
+    pos.y+=bot.aiVY*dt;
+    support=botSurfaceAt(pos.x,pos.z);
+    bot.aiSupport=support;
+    if(pos.y<=support&&bot.aiVY<=0){
+      pos.y=support;bot.aiVY=0;bot.aiGrounded=true;
+      bot.aiJumpDir=null;bot.aiJumpTime=0;bot.aiJumpBoost=0;
+    }
+  }
+  const airTarget=bot.aiGrounded?0:1;
+  bot.aiAirBlend=(bot.aiAirBlend||0)+(airTarget-(bot.aiAirBlend||0))*(1-Math.exp(-dt*12));
+}
+function driveBot(bot,desired,speed,dt,opts={}){
+  const pos=bot.root.position;
+  const move=desired.clone(),dodging=(bot.aiDodgeTime||0)>0&&bot.aiDodgeDir;
+  if(dodging){
+    move.copy(bot.aiDodgeDir);speed=Math.max(speed,7.3);
+  }else if((bot.aiUnstickTime||0)>0&&bot.aiUnstickDir){
+    move.copy(bot.aiUnstickDir);speed=Math.max(speed,3.4);
+  }else if((bot.aiSlideTime||0)>0&&bot.aiSlideDir){
+    move.copy(bot.aiSlideDir);speed=Math.max(speed,bot.aiSlideSpeed||speed);
+  }
+  if(!bot.aiGrounded&&bot.aiJumpDir){
+    move.copy(bot.aiJumpDir);
+    speed=Math.max(speed,bot.aiJumpBoost||4.4);
+    if(dodging)speed=Math.max(speed,7.3);
+  }
+  if(move.lengthSq()>.0001)move.normalize();else{move.set(0,0,0);speed=0;}
+  if(move.lengthSq()>.5&&bot.aiGrounded&&!dodging&&(bot.aiUnstickTime||0)<=0&&(bot.aiSlideTime||0)<=0&&!bot.aiJumpDir){
+    const steered=steerBotDirection(bot,move);
+    if(steered)move.copy(steered);
+  }
+  // Exponential acceleration / braking: velocity never jumps between frames.
+  const accelerating=move.lengthSq()>.5;
+  const accel=bot.aiGrounded?(dodging?16:10):(bot.aiJumpDir?10:3.2);
+  const k=1-Math.exp(-dt*accel);
+  if(accelerating){
+    bot.aiVX+=(move.x*speed-bot.aiVX)*k;
+    bot.aiVZ+=(move.z*speed-bot.aiVZ)*k;
+  }else{
+    const dk=1-Math.exp(-dt*13);
+    bot.aiVX-=bot.aiVX*dk;bot.aiVZ-=bot.aiVZ*dk;
+    if(Math.hypot(bot.aiVX,bot.aiVZ)<.04){bot.aiVX=0;bot.aiVZ=0;}
+  }
+  const moved=moveBotHorizontal(bot,bot.aiVX*dt,bot.aiVZ*dt);
+  stepBotVertical(bot,dt);
+  const instantSpeed=moved/Math.max(dt,.0001);
+  bot.aiGroundSpeed=(bot.aiGroundSpeed||0)+(instantSpeed-(bot.aiGroundSpeed||0))*Math.min(1,dt*12);
+
+  // Face the opponent independently of movement, giving natural strafing.
+  if(opts.faceX!==undefined&&opts.faceZ!==undefined)botFaceToward(bot,opts.faceX,opts.faceZ,dt,opts.faceRate||6.5);
+  else if(Math.hypot(bot.aiVX,bot.aiVZ)>.35)botFaceToward(bot,pos.x+bot.aiVX,pos.z+bot.aiVZ,dt,5.4);
+
+  // Vault low cover when a jumpable obstacle is directly in the way.
+  if(!opts.noJump&&bot.aiGrounded&&pos.y<.15&&!dodging&&(bot.aiSlideTime||0)<=0&&bot.aiJumpCooldown<=0&&speed>1.8&&move.lengthSq()>.5){
+    bot.aiObstacleTimer=(bot.aiObstacleTimer||0)-dt;
+    if(bot.aiObstacleTimer<=0){
+      bot.aiObstacleTimer=.07;
+      const obstacle=botScanObstacleAhead(bot,move);
+      if(obstacle&&obstacle.jumpable)tryBotJump(bot,move,true,12);
+    }
+  }
+
+  // Stuck recovery: vault, sidestep and requeue a route instead of freezing.
+  // A slide that hits a wall ends at once so the bot does not crouch-scrape it.
+  if((bot.aiSlideTime||0)>0&&bot.aiGrounded&&moved<Math.max(.008,(bot.aiSlideSpeed||speed)*dt*.3)){
+    bot.aiSlideTime=0;bot.aiSlideDir=null;
+    bot.aiStuckTime=Math.max(bot.aiStuckTime||0,.22);
+  }
+  if(speed>1.25&&bot.aiGrounded&&(bot.aiUnstickTime||0)<=0){
+    const ratio=moved/Math.max(.0001,speed*dt);
+    if(ratio<.28)bot.aiStuckTime=(bot.aiStuckTime||0)+dt;
+    else bot.aiStuckTime=Math.max(0,(bot.aiStuckTime||0)-dt*2.2);
+    if((bot.aiStuckTime||0)>.2&&!dodging){
+      bot.aiStuckTime=0;
+      const obstacle=botScanObstacleAhead(bot,move);
+      if(obstacle&&obstacle.jumpable)tryBotJump(bot,move,true,12);
+      else{
+        bot.aiSlideTime=0;bot.aiSlideDir=null;
+        const leftX=-move.z,leftZ=move.x;
+        const sideSign=bot.aiStrafeSign||1;
+        const probeDistance=1.5;
+        const openLeft=!botNavBlocked(pos.x+leftX*probeDistance,pos.z+leftZ*probeDistance,pos.y);
+        const openRight=!botNavBlocked(pos.x-leftX*probeDistance,pos.z-leftZ*probeDistance,pos.y);
+        let chosen=sideSign;
+        if(openLeft&&!openRight)chosen=1;else if(openRight&&!openLeft)chosen=-1;
+        bot.aiUnstickDir=new THREE.Vector3(leftX*chosen,0,leftZ*chosen);
+        bot.aiUnstickTime=.42;
+        bot.aiStrafeSign=-chosen;
+        bot.aiGoalTimer=0;bot.cpuPathTimer=0;bot.aiPath=[];bot.cpuPath=[];
+      }
+    }
+  }else bot.aiStuckTime=Math.max(0,(bot.aiStuckTime||0)-dt*2);
+
+  // Smooth posture: crouch, slide, landing and lean into turns.
+  const sliding=(bot.aiSlideTime||0)>0&&bot.aiSlideDir;
+  const crouching=(bot.aiCrouchTimer||0)>0||(opts.crouchPose||false);
+  const wantScale=sliding?.5:crouching?.8:1;
+  bot.aiCrouchBlend=(bot.aiCrouchBlend??1)+(wantScale-(bot.aiCrouchBlend??1))*Math.min(1,dt*11);
+  bot.root.scale.set(1,bot.aiCrouchBlend,1);
+  const poseK=Math.min(1,dt*10);
+  const leanX=sliding?.18:(bot.aiGrounded?0:.04);
+  bot.root.rotation.x+=(leanX-bot.root.rotation.x)*poseK;
+  const leanZ=-Math.max(-.1,Math.min(.1,(bot.aiYawVel||0)*.028));
+  bot.root.rotation.z+=(leanZ-bot.root.rotation.z)*poseK;
+  bot.root.userData.airBlend=bot.aiAirBlend||0;
+  animateFighter(bot.root,dt,bot.aiGroundSpeed,(bot.aiReload||0)>0?1:0);
 }
 
 function faceBotTowardPlayer(bot){
@@ -1537,69 +2020,61 @@ function faceBotTowardPlayer(bot){
 }
 function updateSingleBot(bot,dt){
   if(!single.active||single.roundOver||single.countdown>0)return;
-  if(!bot.aiGoal||bot.aiGoalTimer<=0){
-    const cover=[[-18,-12],[18,-12],[-18,12],[18,12],[-8,-7],[8,7],[0,-20],[0,20]];
-    const point=Math.random()<(single.difficulty==='hard'?.3:.45)?cover[Math.floor(Math.random()*cover.length)]:[
-      player.pos.x+(Math.random()*2-1)*10,player.pos.z+(Math.random()*2-1)*10
-    ];
-    bot.aiGoal=new THREE.Vector3(point[0],0,point[1]);
-    bot.aiGoalTimer=1.2+Math.random()*2.3;
-    bot.aiPath=findBotPath(bot.root.position,bot.aiGoal);
-  }
-  bot.aiGoalTimer-=dt;
-  if(!bot.aiPath?.length)bot.aiPath=findBotPath(bot.root.position,bot.aiGoal);
-  const waypoint=bot.aiPath?.[0]||bot.aiGoal;
-  const toGoal=waypoint.clone().sub(bot.root.position);toGoal.y=0;
+  tickBotTimers(bot,dt);
   const hard=single.difficulty==='hard';
+  const baseSpeed=hard?3.6:2.5;
   const toPlayer=player.pos.clone().sub(bot.root.position);toPlayer.y=0;
   const gap=toPlayer.length();
-  const canMove=(x,z)=>{const probe=bot.root.position.clone();probe.y=2.2;probe.x=x;probe.z=z;return !blocked(probe);};
-  const stepToward=(direction,speed,time)=>{const step=speed*time,hx=bot.root.position.x+direction.x*step,hz=bot.root.position.z+direction.z*step;
-    if(canMove(hx,hz)){bot.root.position.x=hx;bot.root.position.z=hz;return true;}
-    if(canMove(bot.root.position.x-direction.z*step,bot.root.position.z+direction.x*step)){bot.root.position.x-=direction.z*step;bot.root.position.z+=direction.x*step;return true;}
-    return false;};
-  // The opponent sprints at you in bursts and slides to close the gap or dodge
-  // your aim. Hard bots sprint and slide more often, and their slides last longer.
-  bot.aiSprint=(bot.aiSprint||0)-dt;
-  if(bot.aiSprint<=0)bot.aiSprint=(hard?1.1:1.8)+Math.random()*(hard?1.8:2.4);
-  bot.aiSlideTime=Math.max(0,(bot.aiSlideTime||0)-dt);
-  bot.aiSlideCooldown=Math.max(0,(bot.aiSlideCooldown||0)-dt);
-  const sprinting=bot.aiSprint<(hard?1.05:.85);
-  if(bot.aiSlideTime<=0&&bot.aiSlideCooldown<=0&&sprinting&&gap>4&&Math.random()<dt*(hard?1.8:.9)){
-    bot.aiSlideTime=hard?.78:.6;
-    bot.aiSlideCooldown=(hard?1.8:3)+Math.random()*(hard?1.4:2);
-    if(Math.random()<.6&&gap>6)bot.aiSlideDir=toPlayer.clone().normalize();
-    else{
-      const side=new THREE.Vector3(-toPlayer.z,0,toPlayer.x).normalize();
-      if(Math.random()<.5)side.negate();
-      bot.aiSlideDir=side;
-    }
-    bot.aiCrouchTimer=0;
-  }
-  const sliding=bot.aiSlideTime>0&&bot.aiSlideDir;
-  const baseSpeed=hard?3.6:2.5;
-  if(sliding){
-    if(!stepToward(bot.aiSlideDir,baseSpeed*(sprinting?1.55:1)*2.2,dt)){bot.aiSlideTime=0;bot.aiSlideDir=null;bot.aiGoalTimer=0;bot.aiPath=[];}
-  }else if(toGoal.length()<1.2)bot.aiGoalTimer=0;
-  else{
-    const direction=toGoal.normalize();if(toGoal.length()<1.8&&bot.aiPath?.length)bot.aiPath.shift();
-    if(!stepToward(direction,baseSpeed*(sprinting?1.55:1),dt)){bot.aiGoalTimer=0;bot.aiPath=[];}
-  }
-  bot.aiCrouchTimer=(bot.aiCrouchTimer||0)-dt;if(bot.aiCrouchTimer<=0&&Math.random()<dt*.08)bot.aiCrouchTimer=.7+Math.random()*.8;bot.root.scale.y=sliding?.5:(bot.aiCrouchTimer>0?.72:1);
-  bot.root.position.x=Math.max(-27,Math.min(27,bot.root.position.x));bot.root.position.z=Math.max(-27,Math.min(27,bot.root.position.z));faceBotTowardPlayer(bot);
-  animateFighter(bot.root,dt,sliding?2:baseSpeed*(sprinting?1.25:1),bot.aiReload>0?1:0);
-  bot.root.rotation.x=sliding?.2:0;
-  bot.aiReload=(bot.aiReload||0)-dt;
-  if(bot.aiReload>0)return;
-  bot.aiAmmo=bot.aiAmmo??(single.difficulty==='hard'?8:6);
-  if(bot.aiAmmo<=0){bot.aiReload=single.difficulty==='hard'?1.15:1.8;bot.aiAmmo=single.difficulty==='hard'?8:6;return;}
-  bot.aiShotCooldown=(bot.aiShotCooldown||0)-dt;
+  const forward=gap>.001?toPlayer.clone().normalize():new THREE.Vector3(0,0,1);
+  const side=new THREE.Vector3(-forward.z,0,forward.x);
   bot.aiLosTimer=(bot.aiLosTimer||0)-dt;
   if(bot.aiLosTimer<=0){bot.aiLosTimer=.15;bot.aiLos=bot.root.visible&&botHasLineOfSight(bot,player.pos);}
+  // Sprint bursts accelerate smoothly and fuel slides / evasive movement.
+  bot.aiSprint=(bot.aiSprint||0)-dt;
+  if(bot.aiSprint<=0)bot.aiSprint=(hard?1.1:1.8)+Math.random()*(hard?1.8:2.4);
+  const sprinting=bot.aiSprint<(hard?1.05:.85);
+  const desired=new THREE.Vector3();let speed=0;
+  if(bot.aiLos){
+    bot.aiPath=[];bot.aiGoal=null;
+    desired.copy(botCombatDir(bot,forward,side,gap,hard?9.5:12,dt));
+    speed=baseSpeed*(sprinting?1.5:1);
+    if((bot.aiSlideTime||0)<=0&&bot.aiSlideCooldown<=0&&sprinting&&gap>4&&(bot.aiDodgeTime||0)<=0&&Math.random()<dt*(hard?1.15:.45)){
+      bot.aiSlideTime=hard?.64:.5;
+      bot.aiSlideCooldown=(hard?1.9:2.8)+Math.random()*(hard?1.5:2.2);
+      if(gap>7&&Math.random()<.42)bot.aiSlideDir=forward.clone().addScaledVector(side,(bot.aiStrafeSign||1)*.28).normalize();
+      else bot.aiSlideDir=side.clone().multiplyScalar(bot.aiStrafeSign||1).addScaledVector(forward,gap>bot.aiRange?.2:-.18).normalize();
+      bot.aiSlideSpeed=baseSpeed*(sprinting?1.55:1)*1.95;
+      bot.aiCrouchTimer=0;
+    }
+  }else{
+    if(!bot.aiGoal||bot.aiGoalTimer<=0){
+      bot.aiGoal=chooseBotTacticalGoal(bot,player.pos,bot.root.position,6+Math.random()*4.5);
+      bot.aiGoalTimer=1.15+Math.random()*1.3;
+      bot.aiPath=findBotPath(bot.root.position,bot.aiGoal);
+    }
+    bot.aiGoalTimer-=dt;
+    if(bot.aiPath?.length&&followBotPath(bot,desired,1.2,bot.aiPath)){
+      speed=baseSpeed*(sprinting?1.45:1);
+    }else{
+      // At the end of the route without a firing lane: circle around cover while
+      // the next flank route is requested shortly, so movement never pauses.
+      desired.copy(botCombatDir(bot,forward,side,gap,hard?7.5:10,dt));
+      bot.aiGoalTimer=Math.min(bot.aiGoalTimer,.2);
+      speed=baseSpeed*.9;
+    }
+  }
+  if(bot.aiCrouchTimer<=0&&(bot.aiSlideTime||0)<=0&&Math.random()<dt*.065)bot.aiCrouchTimer=.65+Math.random()*.75;
+  if(desired.lengthSq()>.0001)desired.normalize();
+  driveBot(bot,desired,speed,dt,{faceX:player.pos.x,faceZ:player.pos.z,faceRate:hard?7.2:5.8});
+  bot.aiReload=Math.max(0,(bot.aiReload||0)-dt);
+  if(bot.aiReload>0)return;
+  bot.aiAmmo=bot.aiAmmo??(hard?8:6);
+  if(bot.aiAmmo<=0){bot.aiReload=hard?1.15:1.8;bot.aiAmmo=hard?8:6;return;}
+  bot.aiShotCooldown=(bot.aiShotCooldown||0)-dt;
   const canShoot=bot.root.visible&&bot.aiLos;
   if(canShoot&&bot.root.position.distanceTo(player.pos)<34&&bot.aiShotCooldown<=0){
-    bot.aiShotCooldown=single.difficulty==='hard'?.55+Math.random()*.35:1.25+Math.random()*1.1;
-    const hit=Math.random()<(single.difficulty==='hard'?.88:.5);
+    bot.aiShotCooldown=hard?.55+Math.random()*.35:1.25+Math.random()*1.1;
+    const hit=Math.random()<(hard?.88:.5);
     if(bot.root.visible){
       const to=player.pos.clone();
       if(!hit){
@@ -1610,19 +2085,50 @@ function updateSingleBot(bot,dt){
       spawnBulletTracer(botMuzzlePosition(bot),to,TRACER_ENEMY,.03);
     }
     if(hit){
-      const damage=single.difficulty==='hard'?8:5;player.hp=Math.max(0,player.hp-damage);healthBarEl.style.width=player.hp+'%';hpTextEl.textContent=player.hp;playSound('hurt');
+      const damage=hard?8:5;
       bot.aiAmmo--;
-      if(!player.hp){endSingleRound(false);}
+      applySingleBotShot(bot,damage);
     }
-  }else if(!canShoot){
-    // No firing lane: move to a new angle instead of shooting through cover.
-    bot.aiSeekTimer=(bot.aiSeekTimer||0)-dt;
-    if(bot.aiSeekTimer<=0){bot.aiSeekTimer=.9;bot.aiGoalTimer=0;bot.aiPath=[];}
   }
+}
+function botShotAtPlayer(bot,damage){
+  // A katana turns an opponent's shot back on them: no HP is lost here, the
+  // shooter takes the damage their own hit would have dealt.
+  if(player.slot===11&&player.hp>0&&gameMode!=='lobby'){
+    const target=new THREE.Vector3(bot.root.position.x,bot.root.position.y+1.35,bot.root.position.z);
+    katanaDeflectVisual(target);
+    recordStat('hits');
+    const killed=damageBot(bot,damage,'player');
+    showHit(damage,killed?'kill':'body');
+    if(killed)showKillMarker();
+    return true;
+  }
+  return false;
+}
+function applySingleBotShot(bot,damage){
+  if(botShotAtPlayer(bot,damage))return;
+  player.hp=Math.max(0,player.hp-damage);
+  healthBarEl.style.width=player.hp+'%';hpTextEl.textContent=player.hp;playSound('hurt');
+  if(!player.hp)endSingleRound(false);
+}
+function katanaDeflectVisual(target){
+  weaponAnim.swing=1.4;
+  playSound('deflect');
+  const look=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);
+  const from=camera.position.clone().addScaledVector(look,.55);
+  spawnImpactSparks({point:from,normal:new THREE.Vector3(-look.x,-look.y,-look.z)},0xffe78a);
+  if(target)spawnBulletTracer(from,target,TRACER_PLAYER,.04);
+  showMessage('REFLECTED');
 }
 function damageBot(b,damage,source=null){
   b.hp-=damage;
-  if(b.hp>0)return false;
+  if(b.hp>0){
+    if(b.alive&&(single.active||isCpuMode())){
+      const threat=source&&source!=='player'&&source.root?source.root.position:player.pos;
+      triggerBotDodge(b,threat,{duration:.46+Math.random()*.14});
+    }
+    return false;
+  }
   b.alive=false;b.root.visible=false;
   if(gameMode==='single'&&single.active){
     if(single.roundOver)return false;
@@ -1885,6 +2391,15 @@ function updateProjectiles(dt){
   for(let i=projectiles.length-1;i>=0;i--){
     const projectile=projectiles[i];
     projectile.age+=dt;
+    if(gameMode==='single'||isCpuMode()){
+      for(const bot of activeHostileBots()){
+        if(!bot.alive||!bot.root.visible||(bot.aiDodgeCooldown||0)>0||(bot.aiDodgeTime||0)>0)continue;
+        const dx=projectile.group.position.x-bot.root.position.x,dz=projectile.group.position.z-bot.root.position.z;
+        if(dx*dx+dz*dz<9.5*9.5&&Math.random()<dt*2.5){
+          triggerBotDodge(bot,projectile.group.position,{duration:.52+Math.random()*.14,jump:Math.random()<.45});
+        }
+      }
+    }
     const step=Math.min(projectile.speed*dt,projectile.maxRange-projectile.traveled);
     if(step<=0){
       explodeRocket(projectile,projectile.group.position.clone());
@@ -2146,6 +2661,7 @@ function useWeapon(){
   const a=player.ammo[def.id];if(!a)return;
   if(def.base===6){
     if(a.mag<=0){playSound('dry');reloadWeapon();return;}
+    notifyBotsIncomingAttack(camera.position,new THREE.Vector3(0,0,-1).applyEuler(camera.rotation));
     a.mag--;updateAmmoHud();recordStat('shots');
     weaponAnim.recoil=1.45;
     fireRocket();
@@ -2153,6 +2669,7 @@ function useWeapon(){
     return;
   }
   if(a.mag<=0){playSound('dry');reloadWeapon();return;}
+  notifyBotsIncomingAttack(camera.position,new THREE.Vector3(0,0,-1).applyEuler(camera.rotation));
   a.mag--;updateAmmoHud();recordStat('shots');playSound('shot',{base:def.base,shotgun:!!def.pellets});
   if(a.mag<=0)reloadWeapon();
   if(def.pellets){
@@ -2542,6 +3059,7 @@ function playSound(name,options={}){
     else if(name==='kill'){tone(380,.12,'sawtooth',.14,420);tone(760,.16,'triangle',.12,520,.08);}
     else if(name==='hurt'){tone(160,.18,'sawtooth',.2,-80);noiseBurst(.08,.16,700);}
     else if(name==='swing')noiseBurst(.09,.12,1200);
+    else if(name==='deflect'){tone(1320,.06,'triangle',.15,420);tone(2100,.09,'sine',.11,520,.03);noiseBurst(.04,.09,3200);}
     else if(name==='impact')noiseBurst(.05,.12,900);
     else if(name==='jump')tone(340,.08,'sine',.1,180);
     else if(name==='rocket'){noiseBurst(.22,.38,650);tone(90,.4,'sawtooth',.22,160);}
@@ -3309,6 +3827,22 @@ function upsertRemote(message){
 function applyRemoteHit(message){
   const damage=Math.max(0,Math.min(150,Math.round(message.damage||0)));
   if(!damage)return;
+  // Katana parry: bounce the shooter's own hit back at them. Reflected hits
+  // carry a flag so two katanas cannot bounce the same shot forever.
+  if(player.slot===11&&player.hp>0&&gameMode!=='lobby'&&!message.reflected){
+    const remote=remotePlayers.get(message.from);
+    const target=remote?new THREE.Vector3(remote.group.position.x,remote.group.position.y+1.35,remote.group.position.z):null;
+    katanaDeflectVisual(target);
+    recordStat('hits');
+    showHit(damage,'body');
+    net.send({t:'hit',to:message.from,damage,name:netName,reflected:1});
+    if(target&&remote?.group.visible&&duel.active){
+      const look=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);
+      const from=camera.position.clone().addScaledVector(look,.55);
+      net.send({t:'shot',o:[from.x,from.y,from.z],e:[target.x,target.y,target.z],w:11});
+    }
+    return;
+  }
   player.hp=Math.max(0,player.hp-damage);
   healthBarEl.style.width=player.hp+'%';
   hpTextEl.textContent=player.hp;
@@ -4259,7 +4793,7 @@ renderProgressPanel();
 updateKeyBadge();
 updateBindsDisplay();
 
-window.BEATHIM={player,bots,scene,camera,keys,weapons,THREE,startGame,setWeapon,useWeapon,reloadWeapon,damageFor,damageBot,hitBot,blocked,scytheDash,dbg,dbgToggle,dbgSetFly,update,setFly:dbgSetFly,aimbot,remotePlayers,net,duel,single,profiles,muzzleWorldPosition,spawnBulletTracer,botHasLineOfSight,mode:()=>gameMode,netSkin:()=>netSkin,netName:()=>netName,inviteDuel,startDuel,enterLobby,renderLobbyList,progression,cpu,weaponDef,renderWeaponPickers,startCpuMode,enterRange,rangeTargets,rangeStats,decals,playSound,claimQuest,openChest,equipWrap,WRAPS,DAILY_QUESTS,gamble,spinSlot,openSlotPanel,closeSlotPanel,applySlotPayout,SLOT_MACHINE_POS,SLOT_WHEEL,forceWeapon,fireRocket,projectiles};
+window.BEATHIM={player,bots,scene,camera,keys,weapons,THREE,startGame,setWeapon,useWeapon,reloadWeapon,damageFor,damageBot,hitBot,blocked,scytheDash,dbg,dbgToggle,dbgSetFly,update,setFly:dbgSetFly,aimbot,remotePlayers,net,duel,single,profiles,muzzleWorldPosition,spawnBulletTracer,botHasLineOfSight,mode:()=>gameMode,netSkin:()=>netSkin,netName:()=>netName,inviteDuel,startDuel,enterLobby,renderLobbyList,progression,cpu,weaponDef,renderWeaponPickers,startCpuMode,enterRange,rangeTargets,rangeStats,decals,playSound,claimQuest,openChest,equipWrap,WRAPS,DAILY_QUESTS,gamble,spinSlot,openSlotPanel,closeSlotPanel,applySlotPayout,SLOT_MACHINE_POS,SLOT_WHEEL,forceWeapon,fireRocket,projectiles,applyRemoteHit};
 
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera);dbg.frames++;dbg.acc+=dt;if(dbg.acc>=.5){dbg.fps=dbg.frames/dbg.acc;dbg.frames=0;dbg.acc=0;}if(dbg.open)dbgRefresh();} loop();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});

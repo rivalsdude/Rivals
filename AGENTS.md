@@ -51,7 +51,8 @@ unique `mid`, so copies arriving over two channels are only handled once.
   in `sessionStorage` and included in `hello` / `state`
 - skins are re-rolled automatically if two tabs pick the same one
 - remote players fade out after ~20s without a state message
-- shots/hits are relayed; each tab owns its own HP and respawns
+- shots/hits are relayed; each tab owns its own HP and respawns. A Katana
+  parry returns the incoming `hit` to the shooter with `reflected: 1`
 - a `shot` message carries the muzzle point and impact point, so other clients
   draw an enemy tracer that starts at the shooter's gun
 - local tracers start at the viewmodel muzzle, not the centre of the screen;
@@ -123,19 +124,40 @@ Bots use a line-of-sight ray (`botHasLineOfSight`) before firing, so arena
 cover actually blocks enemy bullets. When a bot loses sight of the player it
 picks a new route instead of shooting through the wall.
 
-The opponent also moves like the player: it sprints in bursts and slides to
-close the gap or dodge (`aiSprint`, `aiSlideTime`, `aiSlideDir`,
-`aiSlideCooldown`). A sliding bot is faster and crouches low (`scale.y = .5`,
-forward lean), which makes it harder to hit. Hard bots sprint and slide more
-often, slide for longer, and prefer routes toward the player over distant
-cover.
+All bot movement goes through the shared locomotion helpers
+(`resetBotAiMotion`, `driveBot`, `findBotPath`, `steerBotDirection`):
+
+- velocities accelerate and brake exponentially instead of snapping, and
+  facing yaw eases toward the target with a shortest-angle turn clamp
+  (`botFaceToward`) while movement stays independent, so bots strafe around
+  the target instead of always walking forward.
+- an 8-direction A* grid (`BOT_GRID=2`, diagonal corner checks) is smoothed
+  with line-of-sight segment shortcuts, while local steering curves bots
+  around non-vaultable cover and stuck recovery sidesteps and replans routes
+- bots vault low cover with a real gravity jump (`aiVY`, `aiGrounded`,
+  `aiJumpDir`, `aiAirBlend`) and land on or clear low boxes; obstacle scans
+  skip walls that are too tall or lack a safe landing spot
+- enemy shots, damage and nearby rockets trigger a short dodge burst
+  (`triggerBotDodge`) with a cooldown, sidestepping or jumping away from the
+  threat
+- animation blends stride speed, crouch scale and limb/air poses smoothly in
+  `animateFighter` instead of snapping each frame
+- the opponent also sprints in bursts and slides to close the gap or dodge
+  (`aiSprint`, `aiSlideTime`, `aiSlideDir`, `aiSlideCooldown`); a sliding bot
+  is faster and crouches low (`scale.y = .5`, forward lean), and a slide that
+  hits a wall ends into an immediate sidestep. Hard bots sprint and slide more
+  often, slide for longer, and prefer routes toward the player over distant
+  cover.
 
 ### CPU modes
 
-All CPU modes run on the arena map with the player plus bots, A* pathfinding
-(`findBotPath` / `cpuPath`) around cover, line-of-sight checks and respawns.
-`matchFrozen()` pauses the player and every CPU while a countdown runs or after
-the match is over.
+All CPU modes run on the arena map with the player plus bots, using the same
+shared smooth locomotion, 8-direction A* pathfinding (`findBotPath` /
+`cpuPath` / `cpuGoal`) with path smoothing and local steering around cover,
+line-of-sight checks, strafing/dodging/jumping and respawns. Unlike Single
+Player, CPU bots orbit with the same `botCombatDir` range/strafe behavior while
+they have a firing lane. `matchFrozen()` pauses the player and every CPU while
+a countdown runs or after the match is over.
 
 - **Team Deathmatch** — player + 2 blue allies vs 3 red bots, first to 20
   eliminations. Dead bots respawn after 3s; shooting a blue ally shows
@@ -188,6 +210,12 @@ and melees reuse a base archetype but keep their own stats, model trim and wrap.
   third-person models; the Burst Rifle has an open rectangular top carry frame
   with a toothed rail and slotted muzzle brake, the Katana a silver blade,
   round dark tsuba and long navy grip
+- holding the Katana (slot 11) parries incoming shots from bots and remote
+  players: the player takes no damage, the shot reflects back at the shooter
+  for the damage that hit would have dealt, and a deflect slash/sound/tracer
+  plays. Bot hits use `botShotAtPlayer`, remote hits bounce via
+  `applyRemoteHit` with `reflected: 1` so two katanas cannot loop a hit
+  forever
 - every gun has a detachable magazine (`weaponClip` in the first-person
   viewmodel, magazine parts on the third-person gun models). Reloading plays a
   clip animation: the empty magazine drops out during the first half of the
