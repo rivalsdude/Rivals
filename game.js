@@ -47,7 +47,7 @@ const WEAPON_CATALOG=[
   {id:4,name:'SCYTHE',short:'SCYTHE',category:'melee',slot:'MELEE',base:4,rate:650,damage:{body:25,head:25},price:0,icon:'scythe',desc:'DASH MELEE'},
   {id:5,name:'SNIPER',short:'SNIPER',category:'primary',slot:'PRIMARY',base:5,rate:900,mag:4,reserve:16,damage:{body:34,head:100},price:0,icon:'sniper',desc:'ONE-SHOT HEADS'},
   {id:6,name:'VIPER SMG',short:'VIPER',category:'primary',slot:'PRIMARY',base:0,rate:80,mag:32,reserve:128,damage:{body:6,head:9},price:3,icon:'smg',desc:'SPRAY & PRAY'},
-  {id:7,name:'BURST RIFLE',short:'BURST',category:'primary',slot:'PRIMARY',base:0,rate:780,mag:30,reserve:90,damage:{body:13,head:18},price:5,icon:'burst',desc:'3-ROUND BURST',burst:{count:3,interval:90,cooldown:600}},
+  {id:7,name:'BURST RIFLE',short:'BURST',category:'primary',slot:'PRIMARY',base:0,rate:780,mag:9,reserve:36,damage:{body:13,head:18},price:5,icon:'burst',desc:'3-ROUND BURST',burst:{count:3,interval:90,cooldown:600}},
   {id:8,name:'BREACHER',short:'BREACHER',category:'primary',slot:'PRIMARY',base:0,rate:750,mag:6,reserve:30,damage:{body:36,head:48},price:6,icon:'shotgun',desc:'CLOSE-RANGE CANNON'},
   {id:9,name:'LONGSHOT DMR',short:'LONGSHOT',category:'primary',slot:'PRIMARY',base:5,rate:420,mag:8,reserve:40,damage:{body:26,head:60},price:8,icon:'dmr',desc:'SEMI-AUTO SCOUT'},
   {id:10,name:'WASP',short:'WASP',category:'secondary',slot:'SECONDARY',base:1,rate:110,mag:18,reserve:72,damage:{body:5,head:8},price:3,icon:'machinepistol',desc:'AUTO PISTOL'},
