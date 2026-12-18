@@ -108,7 +108,7 @@ function applyWrapTrim(base,def){
   if(!equippedWrap)return;
   const wrapColor=equippedWrap.color, trim=mat(wrapColor,wrapColor);
   if(def&&def.id===7){
-    part(new THREE.BoxGeometry(.12,.025,.78),trim,[0,.538,-.47]);
+    part(new THREE.BoxGeometry(.12,.025,.64),trim,[0,.446,-.4]);
     part(new THREE.BoxGeometry(.03,.12,.32),trim,[.2,.04,-.42]);
     part(new THREE.BoxGeometry(.03,.12,.32),trim,[-.2,.04,-.42]);
   }else if(def&&def.id===6){
@@ -159,12 +159,12 @@ function rebuildWeapon(){
     part(new THREE.BoxGeometry(.4,.34,.34),burstBody,[0,.05,-.96]);
     part(new THREE.BoxGeometry(.34,.26,.16),burstEdge,[0,.05,-1.16]);
     // Open rectangular top frame / carry handle, as in the reference.
-    part(new THREE.BoxGeometry(.17,.07,1.06),burstEdge,[0,.5,-.47]);
-    part(new THREE.BoxGeometry(.16,.32,.1),burstEdge,[0,.34,-.02]);
-    part(new THREE.BoxGeometry(.16,.32,.1),burstEdge,[0,.34,-.92]);
+    part(new THREE.BoxGeometry(.17,.06,.9),burstEdge,[0,.41,-.4]);
+    part(new THREE.BoxGeometry(.16,.24,.09),burstEdge,[0,.3,-.02]);
+    part(new THREE.BoxGeometry(.16,.24,.09),burstEdge,[0,.3,-.78]);
     for(const side of [-1,1]){
-      part(new THREE.CylinderGeometry(.032,.032,.022,10),burstSteel,[side*.09,.47,.02],[0,0,Math.PI/2]);
-      part(new THREE.CylinderGeometry(.032,.032,.022,10),burstSteel,[side*.09,.47,-.9],[0,0,Math.PI/2]);
+      part(new THREE.CylinderGeometry(.028,.028,.022,10),burstSteel,[side*.09,.385,.02],[0,0,Math.PI/2]);
+      part(new THREE.CylinderGeometry(.028,.028,.022,10),burstSteel,[side*.09,.385,-.76],[0,0,Math.PI/2]);
     }
     // Toothed top rail under the frame.
     part(new THREE.BoxGeometry(.15,.035,.72),burstPanel,[0,.215,-.52]);
@@ -495,12 +495,12 @@ function buildBurstGunModel(){
   gunPart(gun,new THREE.BoxGeometry(.3,.28,.3),tpGunDark,0,.02,.55);
   gunPart(gun,new THREE.BoxGeometry(.32,.22,.1),tpGunSteel,0,.02,.74);
   // Open rectangular carry frame on top.
-  gunPart(gun,new THREE.BoxGeometry(.15,.06,.84),tpGunDark,0,.4,0);
-  gunPart(gun,new THREE.BoxGeometry(.14,.26,.09),tpGunDark,0,.27,-.38);
-  gunPart(gun,new THREE.BoxGeometry(.14,.26,.09),tpGunDark,0,.27,.38);
+  gunPart(gun,new THREE.BoxGeometry(.15,.055,.72),tpGunDark,0,.34,0);
+  gunPart(gun,new THREE.BoxGeometry(.14,.2,.08),tpGunDark,0,.25,-.32);
+  gunPart(gun,new THREE.BoxGeometry(.14,.2,.08),tpGunDark,0,.25,.32);
   for(const side of [-1,1]){
-    gunPart(gun,new THREE.CylinderGeometry(.03,.03,.02,8),tpGunSteel,side*.078,.37,-.38,[0,0,Math.PI/2]);
-    gunPart(gun,new THREE.CylinderGeometry(.03,.03,.02,8),tpGunSteel,side*.078,.37,.38,[0,0,Math.PI/2]);
+    gunPart(gun,new THREE.CylinderGeometry(.026,.026,.02,8),tpGunSteel,side*.078,.315,-.32,[0,0,Math.PI/2]);
+    gunPart(gun,new THREE.CylinderGeometry(.026,.026,.02,8),tpGunSteel,side*.078,.315,.32,[0,0,Math.PI/2]);
   }
   gunPart(gun,new THREE.BoxGeometry(.14,.03,.68),tpGunSteel,0,.17,.0);
   for(let i=0;i<7;i++)gunPart(gun,new THREE.BoxGeometry(.17,.025,.04),tpGunDark,0,.2,-.28+i*.09);
