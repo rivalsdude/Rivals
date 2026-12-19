@@ -2890,19 +2890,7 @@ function aimbotAim(dt){
 function update(dt){
   updateProjectiles(dt);
   animateWeaponClip();
-  if(weaponAnim.inspect>0){
-    weaponAnim.inspect=Math.max(0,weaponAnim.inspect-dt);
-    const progress=1-weaponAnim.inspect/1.35;
-    const inspectLift=Math.sin(Math.min(1,progress)*Math.PI);
-    weaponView.position.x+=(.48+inspectLift*.18-weaponView.position.x)*Math.min(1,dt*8);
-    weaponView.position.y+=(-.42+inspectLift*.2-weaponView.position.y)*Math.min(1,dt*8);
-    weaponView.position.z+=(-.82-inspectLift*.1-weaponView.position.z)*Math.min(1,dt*8);
-    weaponView.rotation.y+=(inspectLift*.55-weaponView.rotation.y)*Math.min(1,dt*8);
-    weaponView.rotation.z+=(-inspectLift*.5-weaponView.rotation.z)*Math.min(1,dt*8);
-  }else{
-    weaponView.rotation.y*=Math.max(0,1-dt*10);
-    weaponView.rotation.z*=Math.max(0,1-dt*10);
-  }
+  if(weaponAnim.inspect>0)weaponAnim.inspect=Math.max(0,weaponAnim.inspect-dt);
   netAcc+=dt;if(netAcc>=.1){netAcc=0;netSendState();}
   updateRemotePlayers(dt);
   onlineAcc+=dt;
@@ -2992,8 +2980,15 @@ function update(dt){
   }
   player.pos.x=Math.max(-worldBounds,Math.min(worldBounds,player.pos.x));
   player.pos.z=Math.max(-worldBounds,Math.min(worldBounds,player.pos.z));
-  const eye=player.pos.clone();eye.y-=player.crouching?.65:0; camera.position.lerp(eye,.35); camera.fov+=((player.aiming?48:72)-camera.fov)*Math.min(1,dt*12); camera.updateProjectionMatrix(); aimbotAim(dt); camera.rotation.set(player.pitch,player.yaw,0); const viewX=weaponDef(player.slot).base===2?0:(player.aiming?.30:.48);weaponView.position.lerp(new THREE.Vector3(viewX,player.aiming?-.34:-.42,player.aiming?-.64:-.82),.2); weaponAnim.recoil=Math.max(0,weaponAnim.recoil-dt*8);weaponAnim.bolt=Math.max(0,weaponAnim.bolt-dt*14);weaponAnim.swing=Math.max(0,weaponAnim.swing-dt*5);weaponAnim.throw=Math.max(0,weaponAnim.throw-dt*3);weaponView.position.z-=weaponAnim.recoil*.13;weaponView.position.y-=player.sliding?.16:0;const reloadPose=player.reloading?Math.sin(Math.min(1,1-player.reloadTime/player.reloadTotal)*Math.PI):0;weaponView.position.y-=reloadPose*.22;weaponView.position.z+=reloadPose*.08;weaponView.rotation.x=weaponAnim.recoil*.2+weaponAnim.throw*.35-reloadPose*.85;weaponView.rotation.z=weaponAnim.swing*.7+reloadPose*.5;
-  if(weaponAnim.inspect>0){const p=1-weaponAnim.inspect/1.35;const lift=Math.sin(Math.min(1,p)*Math.PI);weaponView.position.x+=((player.aiming?.30:.48)+lift*.2-weaponView.position.x)*Math.min(1,dt*10);weaponView.position.y+=((player.aiming?-.34:-.42)+lift*.22-weaponView.position.y)*Math.min(1,dt*10);weaponView.position.z+=((player.aiming?-.64:-.82)-lift*.12-weaponView.position.z)*Math.min(1,dt*10);weaponView.rotation.y+=(lift*.6-weaponView.rotation.y)*Math.min(1,dt*10);weaponView.rotation.z+=(-lift*.5-weaponView.rotation.z)*Math.min(1,dt*10);}else{weaponView.rotation.y*=Math.max(0,1-dt*12);weaponView.rotation.z*=Math.max(0,1-dt*12);}
+  const eye=player.pos.clone();eye.y-=player.crouching?.65:0; camera.position.lerp(eye,.35); camera.fov+=((player.aiming?48:72)-camera.fov)*Math.min(1,dt*12); camera.updateProjectionMatrix(); aimbotAim(dt); camera.rotation.set(player.pitch,player.yaw,0); const viewX=weaponDef(player.slot).base===2?0:(player.aiming?.30:.48),viewY=player.aiming?-.34:-.42,viewZ=player.aiming?-.64:-.82; const inspecting=weaponAnim.inspect>0, inspectLift=inspecting?Math.sin(Math.min(1,1-weaponAnim.inspect/1.35)*Math.PI):0; const viewPos=new THREE.Vector3(viewX,viewY,viewZ); if(inspectLift>0){viewPos.x+=(.15-viewPos.x)*inspectLift;viewPos.y+=(-.20-viewPos.y)*inspectLift;viewPos.z+=(-.94-viewPos.z)*inspectLift;} weaponView.position.lerp(viewPos,inspecting?Math.min(1,dt*10):.2); weaponAnim.recoil=Math.max(0,weaponAnim.recoil-dt*8);weaponAnim.bolt=Math.max(0,weaponAnim.bolt-dt*14);weaponAnim.swing=Math.max(0,weaponAnim.swing-dt*5);weaponAnim.throw=Math.max(0,weaponAnim.throw-dt*3);weaponView.position.z-=weaponAnim.recoil*.13;weaponView.position.y-=player.sliding?.16:0;const reloadPose=player.reloading?Math.sin(Math.min(1,1-player.reloadTime/player.reloadTotal)*Math.PI):0;weaponView.position.y-=reloadPose*.22;weaponView.position.z+=reloadPose*.08;weaponView.rotation.x=weaponAnim.recoil*.2+weaponAnim.throw*.35-reloadPose*.85;weaponView.rotation.z=weaponAnim.swing*.7+reloadPose*.5;
+  if(inspecting){
+    // Original lift-and-turn inspect, swung to the right so its right side faces the camera.
+    weaponView.rotation.y+=(inspectLift*-.75-weaponView.rotation.y)*Math.min(1,dt*10);
+    weaponView.rotation.z=weaponView.rotation.z*(1-inspectLift)+inspectLift*-.10;
+  }else{
+    weaponView.rotation.y*=Math.max(0,1-dt*12);
+    weaponView.rotation.z*=Math.max(0,1-dt*12);
+  }
   // Katana guard pose: smoothly raise the blade across the front of the view.
   const guardTarget=katanaGuardActive()?1:0;
   katanaGuardBlend+=(guardTarget-katanaGuardBlend)*Math.min(1,dt*14);

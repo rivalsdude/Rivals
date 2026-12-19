@@ -223,6 +223,9 @@ and melees reuse a base archetype but keep their own stats, model trim and wrap.
   clip animation: the empty magazine drops out during the first half of the
   reload and a fresh one slides in during the second half. The HUD ammo readout
   is labelled `CLIP <mag> / <reserve>`
+- pressing `V` plays a 1.35s inspect animation: the viewmodel lifts and turns
+  to show its right side (negative yaw, muzzle toward screen right), then
+  settles back to the normal pose
 - locked catalog entries show `🔒` and their key price; clicking one buys it
   directly if enough keys are saved
 - wraps are cosmetic color trims for the first-person and third-person guns;
