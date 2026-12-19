@@ -2890,7 +2890,19 @@ function aimbotAim(dt){
 function update(dt){
   updateProjectiles(dt);
   animateWeaponClip();
-  if(weaponAnim.inspect>0)weaponAnim.inspect=Math.max(0,weaponAnim.inspect-dt);
+  if(weaponAnim.inspect>0){
+    weaponAnim.inspect=Math.max(0,weaponAnim.inspect-dt);
+    const progress=1-weaponAnim.inspect/1.35;
+    const inspectLift=Math.sin(Math.min(1,progress)*Math.PI);
+    weaponView.position.x+=(.48+inspectLift*.18-weaponView.position.x)*Math.min(1,dt*8);
+    weaponView.position.y+=(-.42+inspectLift*.2-weaponView.position.y)*Math.min(1,dt*8);
+    weaponView.position.z+=(-.82-inspectLift*.1-weaponView.position.z)*Math.min(1,dt*8);
+    weaponView.rotation.y+=(inspectLift*.55-weaponView.rotation.y)*Math.min(1,dt*8);
+    weaponView.rotation.z+=(-inspectLift*.5-weaponView.rotation.z)*Math.min(1,dt*8);
+  }else{
+    weaponView.rotation.y*=Math.max(0,1-dt*10);
+    weaponView.rotation.z*=Math.max(0,1-dt*10);
+  }
   netAcc+=dt;if(netAcc>=.1){netAcc=0;netSendState();}
   updateRemotePlayers(dt);
   onlineAcc+=dt;
@@ -2980,15 +2992,8 @@ function update(dt){
   }
   player.pos.x=Math.max(-worldBounds,Math.min(worldBounds,player.pos.x));
   player.pos.z=Math.max(-worldBounds,Math.min(worldBounds,player.pos.z));
-  const eye=player.pos.clone();eye.y-=player.crouching?.65:0; camera.position.lerp(eye,.35); camera.fov+=((player.aiming?48:72)-camera.fov)*Math.min(1,dt*12); camera.updateProjectionMatrix(); aimbotAim(dt); camera.rotation.set(player.pitch,player.yaw,0); const viewX=weaponDef(player.slot).base===2?0:(player.aiming?.30:.48),viewY=player.aiming?-.34:-.42,viewZ=player.aiming?-.64:-.82; const inspecting=weaponAnim.inspect>0, inspectLift=inspecting?Math.sin(Math.min(1,1-weaponAnim.inspect/1.35)*Math.PI):0; const viewPos=new THREE.Vector3(viewX,viewY,viewZ); if(inspectLift>0)viewPos.set(viewX+(-.10-viewX)*inspectLift,viewY+(-.06-viewY)*inspectLift,viewZ+(-1.12-viewZ)*inspectLift); weaponView.position.lerp(viewPos,inspecting?Math.min(1,dt*10):.2); weaponAnim.recoil=Math.max(0,weaponAnim.recoil-dt*8);weaponAnim.bolt=Math.max(0,weaponAnim.bolt-dt*14);weaponAnim.swing=Math.max(0,weaponAnim.swing-dt*5);weaponAnim.throw=Math.max(0,weaponAnim.throw-dt*3);weaponView.position.z-=weaponAnim.recoil*.13;weaponView.position.y-=player.sliding?.16:0;const reloadPose=player.reloading?Math.sin(Math.min(1,1-player.reloadTime/player.reloadTotal)*Math.PI):0;weaponView.position.y-=reloadPose*.22;weaponView.position.z+=reloadPose*.08;weaponView.rotation.x=weaponAnim.recoil*.2+weaponAnim.throw*.35-reloadPose*.85;weaponView.rotation.z=weaponAnim.swing*.7+reloadPose*.5;
-  if(inspecting){
-    // Swing the weapon across the view so its right side faces the camera.
-    weaponView.rotation.y+=(inspectLift*-.9-weaponView.rotation.y)*Math.min(1,dt*10);
-    weaponView.rotation.z=weaponView.rotation.z*(1-inspectLift)+inspectLift*.1;
-  }else{
-    weaponView.rotation.y*=Math.max(0,1-dt*12);
-    weaponView.rotation.z*=Math.max(0,1-dt*12);
-  }
+  const eye=player.pos.clone();eye.y-=player.crouching?.65:0; camera.position.lerp(eye,.35); camera.fov+=((player.aiming?48:72)-camera.fov)*Math.min(1,dt*12); camera.updateProjectionMatrix(); aimbotAim(dt); camera.rotation.set(player.pitch,player.yaw,0); const viewX=weaponDef(player.slot).base===2?0:(player.aiming?.30:.48);weaponView.position.lerp(new THREE.Vector3(viewX,player.aiming?-.34:-.42,player.aiming?-.64:-.82),.2); weaponAnim.recoil=Math.max(0,weaponAnim.recoil-dt*8);weaponAnim.bolt=Math.max(0,weaponAnim.bolt-dt*14);weaponAnim.swing=Math.max(0,weaponAnim.swing-dt*5);weaponAnim.throw=Math.max(0,weaponAnim.throw-dt*3);weaponView.position.z-=weaponAnim.recoil*.13;weaponView.position.y-=player.sliding?.16:0;const reloadPose=player.reloading?Math.sin(Math.min(1,1-player.reloadTime/player.reloadTotal)*Math.PI):0;weaponView.position.y-=reloadPose*.22;weaponView.position.z+=reloadPose*.08;weaponView.rotation.x=weaponAnim.recoil*.2+weaponAnim.throw*.35-reloadPose*.85;weaponView.rotation.z=weaponAnim.swing*.7+reloadPose*.5;
+  if(weaponAnim.inspect>0){const p=1-weaponAnim.inspect/1.35;const lift=Math.sin(Math.min(1,p)*Math.PI);weaponView.position.x+=((player.aiming?.30:.48)+lift*.2-weaponView.position.x)*Math.min(1,dt*10);weaponView.position.y+=((player.aiming?-.34:-.42)+lift*.22-weaponView.position.y)*Math.min(1,dt*10);weaponView.position.z+=((player.aiming?-.64:-.82)-lift*.12-weaponView.position.z)*Math.min(1,dt*10);weaponView.rotation.y+=(lift*.6-weaponView.rotation.y)*Math.min(1,dt*10);weaponView.rotation.z+=(-lift*.5-weaponView.rotation.z)*Math.min(1,dt*10);}else{weaponView.rotation.y*=Math.max(0,1-dt*12);weaponView.rotation.z*=Math.max(0,1-dt*12);}
   // Katana guard pose: smoothly raise the blade across the front of the view.
   const guardTarget=katanaGuardActive()?1:0;
   katanaGuardBlend+=(guardTarget-katanaGuardBlend)*Math.min(1,dt*14);
@@ -4964,7 +4969,7 @@ renderProgressPanel();
 updateKeyBadge();
 updateBindsDisplay();
 
-window.BEATHIM={player,bots,scene,camera,renderer,weaponView,weaponAnim,keys,weapons,THREE,startGame,setWeapon,useWeapon,reloadWeapon,damageFor,damageBot,hitBot,blocked,scytheDash,dbg,dbgToggle,dbgSetFly,update,setFly:dbgSetFly,aimbot,remotePlayers,net,duel,single,profiles,muzzleWorldPosition,spawnBulletTracer,botHasLineOfSight,mode:()=>gameMode,netSkin:()=>netSkin,netName:()=>netName,inviteDuel,startDuel,enterLobby,renderLobbyList,progression,cpu,weaponDef,renderWeaponPickers,startCpuMode,enterRange,rangeTargets,rangeStats,decals,playSound,claimQuest,openChest,equipWrap,WRAPS,DAILY_QUESTS,gamble,spinSlot,openSlotPanel,closeSlotPanel,closeSlotSummary,renderSlotPanel,slotCost,SLOT_COSTS:{...SLOT_BULK_COSTS,1:SLOT_COST},SLOT_TABLE,SLOT_WHEEL,applySlotPayout,SLOT_MACHINE_POS,forceWeapon,fireRocket,projectiles,applyRemoteHit,katanaGuardState:()=>({active:katanaGuardActive(),blend:katanaGuardBlend,pos:katanaViewRef?[katanaViewRef.position.x,katanaViewRef.position.y,katanaViewRef.position.z]:null,rot:katanaViewRef?[katanaViewRef.rotation.x,katanaViewRef.rotation.y,katanaViewRef.rotation.z]:null})};
+window.BEATHIM={player,bots,scene,camera,keys,weapons,THREE,startGame,setWeapon,useWeapon,reloadWeapon,damageFor,damageBot,hitBot,blocked,scytheDash,dbg,dbgToggle,dbgSetFly,update,setFly:dbgSetFly,aimbot,remotePlayers,net,duel,single,profiles,muzzleWorldPosition,spawnBulletTracer,botHasLineOfSight,mode:()=>gameMode,netSkin:()=>netSkin,netName:()=>netName,inviteDuel,startDuel,enterLobby,renderLobbyList,progression,cpu,weaponDef,renderWeaponPickers,startCpuMode,enterRange,rangeTargets,rangeStats,decals,playSound,claimQuest,openChest,equipWrap,WRAPS,DAILY_QUESTS,gamble,spinSlot,openSlotPanel,closeSlotPanel,closeSlotSummary,renderSlotPanel,slotCost,SLOT_COSTS:{...SLOT_BULK_COSTS,1:SLOT_COST},SLOT_TABLE,SLOT_WHEEL,applySlotPayout,SLOT_MACHINE_POS,forceWeapon,fireRocket,projectiles,applyRemoteHit,katanaGuardState:()=>({active:katanaGuardActive(),blend:katanaGuardBlend,pos:katanaViewRef?[katanaViewRef.position.x,katanaViewRef.position.y,katanaViewRef.position.z]:null,rot:katanaViewRef?[katanaViewRef.rotation.x,katanaViewRef.rotation.y,katanaViewRef.rotation.z]:null})};
 
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera);dbg.frames++;dbg.acc+=dt;if(dbg.acc>=.5){dbg.fps=dbg.frames/dbg.acc;dbg.frames=0;dbg.acc=0;}if(dbg.open)dbgRefresh();} loop();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
