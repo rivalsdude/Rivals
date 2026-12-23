@@ -187,7 +187,7 @@ decals and impact sparks.
 and melees. Each entry has an `id` (0-14), a `base` archetype (rifle, pistol,
 fists, grenade, scythe, sniper, rocket launcher), category, fire rate,
 magazine/reserve, damage, price in keys, icon and description. Unlockable guns
-and melees reuse a base archetype but keep their own stats, model trim and wrap.
+and melees reuse a base archetype but keep their own stats and model trim.
 
 - the RPG (id 14) is a `wheelOnly` primary: its rocket flies forward, explodes
   on the first solid hit, and deals 30-100 splash damage within 7.2 units.
@@ -229,8 +229,8 @@ and melees reuse a base archetype but keep their own stats, model trim and wrap.
   toward screen right), then settles back to the normal pose
 - locked catalog entries show `🔒` and their key price; clicking one buys it
   directly if enough keys are saved
-- wraps are cosmetic color trims for the first-person and third-person guns;
-  the equipped wrap is stored with progression
+- wraps stay in progression and show as a color badge in the weapon picker; gun
+  models render without wrap trim plates/strips or white/light accent pieces
 
 ### Progression, keys and cosmetics
 

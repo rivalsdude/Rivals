@@ -90,7 +90,7 @@ const weaponView=new THREE.Group(); weaponView.position.set(.42,-.38,-.72); came
 // Where the barrel tip sits in viewmodel space. Bullet tracers leave from here
 // instead of the middle of the screen.
 const muzzleLocal=new THREE.Vector3(0,.12,-2.12);
-const weaponMat=mat(0x242a3c), accentMat=mat(cyan,cyan), skinMat=mat(0xc28a72), rifleBlack=mat(0x111521), rifleSteel=mat(0x30394c), rifleOrange=mat(0xa95d31), rifleWood=mat(0x854522);
+const weaponMat=mat(0x242a3c), skinMat=mat(0xc28a72), rifleBlack=mat(0x111521), rifleSteel=mat(0x30394c), rifleOrange=mat(0xa95d31), rifleWood=mat(0x854522);
 function part(geometry, material, position, rotation=[0,0,0]){const m=new THREE.Mesh(geometry,material);m.position.set(...position);m.rotation.set(...rotation);m.castShadow=true;weaponView.add(m);return m;}
 function addWeaponHands(){
   if(weaponDef(player.slot).base===2)return;
@@ -104,34 +104,6 @@ function addWeaponHands(){
   part(new THREE.BoxGeometry(.2,.08,.22),cuffTone,[-.3,-.71,-.14]);
 }
 let weaponClip=null, weaponBolt=null, equippedWrap=null;
-function applyWrapTrim(base,def){
-  if(!equippedWrap)return;
-  const wrapColor=equippedWrap.color, trim=mat(wrapColor,wrapColor);
-  if(def&&def.id===8){
-    part(new THREE.BoxGeometry(.18,.025,.42),trim,[0,.155,-.3]);
-    part(new THREE.BoxGeometry(.22,.03,.3),trim,[0,.055,.36]);
-  }else if(def&&def.id===7){
-    part(new THREE.BoxGeometry(.12,.025,.64),trim,[0,.446,-.4]);
-    part(new THREE.BoxGeometry(.03,.12,.32),trim,[.2,.04,-.42]);
-    part(new THREE.BoxGeometry(.03,.12,.32),trim,[-.2,.04,-.42]);
-  }else if(def&&def.id===6){
-    part(new THREE.BoxGeometry(.18,.03,.7),trim,[0,.3,-.32]);
-    part(new THREE.BoxGeometry(.03,.1,.5),trim,[.2,.04,-.3]);
-    part(new THREE.BoxGeometry(.03,.1,.5),trim,[-.2,.04,-.3]);
-  }else if(base===6){
-    part(new THREE.CylinderGeometry(.215,.215,.16,12),trim,[0,.02,-1.1],[Math.PI/2,0,0]);
-    part(new THREE.BoxGeometry(.15,.06,.32),trim,[0,.25,-.55]);
-  }else if(base===0||base===1||base===5){
-    part(new THREE.BoxGeometry(.36,.035,.42),trim,[0,.21,-.3]);
-    part(new THREE.BoxGeometry(.03,.36,.08),trim,[.18,-.12,-.1]);
-    part(new THREE.BoxGeometry(.03,.36,.08),trim,[-.18,-.12,-.1]);
-  }else if(base===4&&(!def||def.id!==11)){
-    part(new THREE.BoxGeometry(.15,.12,.16),trim,[0,-.26,-.2]);
-    part(new THREE.BoxGeometry(.14,.05,.6),trim,[0,.28,-.45],[0,.25,0]);
-  }else if(base===2){
-    part(new THREE.BoxGeometry(.34,.06,.16),trim,[.5,-.36,-.4]);
-  }
-}
 let katanaViewRef=null,katanaGuardBlend=0;
 function rebuildWeapon(){
   weaponClip=null;weaponBolt=null;
@@ -159,8 +131,7 @@ function rebuildWeapon(){
     part(new THREE.BoxGeometry(.16,.3,.18),sgBody,[0,-.24,-.06],[-.2,0,0]);
     part(new THREE.BoxGeometry(.2,.05,.32),sgBody,[0,-.2,-.3]);
     part(new THREE.BoxGeometry(.04,.12,.04),sgSteel,[0,-.13,-.28]);
-    // Bead sight and shell carrier.
-    part(new THREE.SphereGeometry(.03,8,6),accentMat,[0,.21,-1.84]);
+    // Shell carrier.
     part(new THREE.BoxGeometry(.02,.14,.34),sgBody,[-.15,.02,-.22]);
     for(let i=0;i<3;i++){
       part(new THREE.CylinderGeometry(.035,.035,.15,8),sgRed,[-.17,.01,-.11-i*.105]);
@@ -180,7 +151,6 @@ function rebuildWeapon(){
     kp(new THREE.CylinderGeometry(.047,.043,.78,10),gripMat,0,-.4,0);
     kp(new THREE.CylinderGeometry(.05,.05,.03,10),bandMat,0,-.05,0);
     kp(new THREE.CylinderGeometry(.053,.049,.06,10),guardMat,0,-.79,0);
-    if(equippedWrap)kp(new THREE.CylinderGeometry(.056,.052,.16,10),mat(equippedWrap.color,equippedWrap.color),0,-.24,0);
     katana.position.set(.18,-.45,-.86);
     katana.rotation.set(-.1,-.2,.46);
     katana.scale.setScalar(.88);
@@ -286,16 +256,12 @@ function rebuildWeapon(){
     part(new THREE.BoxGeometry(.26,.3,.5),rifleWood,[0,-.01,.38]);
     part(new THREE.BoxGeometry(.3,.34,.24),rifleWood,[0,-.02,.66]);
     part(new THREE.BoxGeometry(.14,.12,.16),rifleBlack,[0,.12,.02]);
-    part(new THREE.BoxGeometry(.2,.06,.12),accentMat,[0,.25,-.48]);
     weaponBolt=part(new THREE.BoxGeometry(.1,.07,.13),rifleSteel,[.2,.08,-.05]);
   }else if(base===1){
     part(new THREE.BoxGeometry(.22,.2,.6),weaponMat,[0,0,-.28]);
     part(new THREE.BoxGeometry(.13,.3,.16),weaponMat,[0,-.22,-.08],[.2,0,0]);
     weaponClip=part(new THREE.BoxGeometry(.12,.26,.13),rifleSteel,[0,-.45,-.05],[.13,0,0]);
-    part(new THREE.BoxGeometry(.15,.05,.16),accentMat,[0,-.57,-.02],[.13,0,0]);
-    part(new THREE.BoxGeometry(.08,.08,.2),accentMat,[0,.05,-.62]);
     part(new THREE.BoxGeometry(.07,.07,.28),weaponMat,[0,.06,-.72]);
-    part(new THREE.BoxGeometry(.2,.05,.1),accentMat,[0,.15,-.25]);
     weaponBolt=part(new THREE.BoxGeometry(.12,.05,.08),rifleSteel,[0,.12,-.12]);
   }else if(base===2){
     part(new THREE.BoxGeometry(.3,.26,.44),skinMat,[.5,-.26,-.46]);
@@ -310,7 +276,6 @@ function rebuildWeapon(){
     part(new THREE.CylinderGeometry(.065,.065,1.7,10),rifleBlack,[0,.08,-1.15],[Math.PI/2,0,0]);
     part(new THREE.CylinderGeometry(.12,.1,.18,10),rifleBlack,[0,.08,-2.02],[Math.PI/2,0,0]);
     part(new THREE.CylinderGeometry(.1,.1,.42,10),rifleBlack,[0,.28,-.38],[Math.PI/2,0,0]);
-    part(new THREE.BoxGeometry(.18,.14,.35),accentMat,[0,.22,-.62]);
     part(new THREE.BoxGeometry(.2,.5,.25),rifleBlack,[0,-.27,.05],[.15,0,0]);
     weaponClip=part(new THREE.BoxGeometry(.12,.3,.18),rifleBlack,[0,-.2,-.3],[.2,0,0]);
     weaponBolt=part(new THREE.BoxGeometry(.08,.08,.3),rifleSteel,[.16,.04,-.15]);
@@ -322,11 +287,9 @@ function rebuildWeapon(){
     part(new THREE.BoxGeometry(.13,.22,.52),rifleBlack,[0,-.24,-.58],[.08,0,0]);
     part(new THREE.BoxGeometry(.17,.1,.34),rifleBlack,[0,.25,-.55]);
     part(new THREE.BoxGeometry(.08,.16,.12),rifleSteel,[0,.36,-.42]);
-    part(new THREE.BoxGeometry(.14,.07,.2),accentMat,[0,.24,-.74]);
-    weaponClip=part(new THREE.ConeGeometry(.13,.46,10),mat(0xe7edf8),[0,.02,-1.45],[-Math.PI/2,0,0]);
+    weaponClip=part(new THREE.ConeGeometry(.13,.46,10),rifleSteel,[0,.02,-1.45],[-Math.PI/2,0,0]);
   }else{
     part(new THREE.SphereGeometry(.17,12,8),mat(0x45516a),[0,0,-.25]);
-    part(new THREE.BoxGeometry(.1,.3,.1),accentMat,[0,-.17,-.25]);
     part(new THREE.BoxGeometry(.08,.08,.22),mat(0x202536),[0,.06,-.44]);
   }
   if(base===0||base===1||base===5||base===6)addWeaponHands();
@@ -343,7 +306,6 @@ function rebuildWeapon(){
   else if(base===2)muzzleLocal.set(.5,-.26,-.7);
   else if(base===4)muzzleLocal.set(0,.18,-1.05);
   else muzzleLocal.set(0,.1,-.6);
-  applyWrapTrim(base,def);
 }
 rebuildWeapon();
 const keys={}; let locked=false, shooting=false, lastShot=0; const bots=[];
@@ -473,7 +435,7 @@ function scheduleHitMarkerCleanup(){
 /* ---------------- WORLD GUN MODELS ----------------
  * Shared silhouettes for bots and remote players. Guns point along +Z so the
  * avatar's yaw is the only rotation needed. */
-const tpGunDark=mat(0x14181f),tpGunSteel=mat(0x39445c),tpGunWood=mat(0x7d4a28),tpGunAccent=mat(0x36d9ff,0x36d9ff);
+const tpGunDark=mat(0x14181f),tpGunSteel=mat(0x39445c),tpGunWood=mat(0x7d4a28);
 function gunPart(group,geometry,material,x,y,z,rotation=[0,0,0]){
   const mesh=new THREE.Mesh(geometry,material);
   mesh.position.set(x,y,z);
@@ -492,25 +454,21 @@ function buildGunModel(slot){
     gunPart(gun,new THREE.CylinderGeometry(.075,.075,.12,8),tpGunDark,0,.19,-.14,[Math.PI/2,0,0]);
     gunPart(gun,new THREE.BoxGeometry(.15,.15,.5),tpGunWood,0,-.02,-.52);
     gunPart(gun,new THREE.BoxGeometry(.11,.26,.16),tpGunDark,0,-.18,-.12,[.2,0,0]);
-    gunPart(gun,new THREE.BoxGeometry(.18,.04,.1),tpGunAccent,0,.11,-.2);
   }else if(slot===1){
     gunPart(gun,new THREE.BoxGeometry(.15,.16,.42),tpGunSteel,0,.02,.12);
     gunPart(gun,new THREE.BoxGeometry(.11,.11,.24),tpGunDark,0,.02,.44);
     gunPart(gun,new THREE.BoxGeometry(.12,.24,.14),tpGunDark,0,-.16,-.02,[.18,0,0]);
     gunPart(gun,new THREE.BoxGeometry(.1,.22,.12),tpGunSteel,0,-.3,-.03,[.14,0,0]);
-    gunPart(gun,new THREE.BoxGeometry(.13,.05,.08),tpGunAccent,0,.11,.2);
   }else if(slot===4){
     gunPart(gun,new THREE.CylinderGeometry(.035,.035,1.25,8),tpGunWood,0,.05,-.1,[Math.PI/2,0,0]);
     gunPart(gun,new THREE.BoxGeometry(.11,.5,.06),tpGunSteel,0,.23,.72,[0,0,.35]);
     gunPart(gun,new THREE.ConeGeometry(.16,.5,3),tpGunSteel,0,.45,.98,[0,0,.45]);
-    gunPart(gun,new THREE.BoxGeometry(.1,.12,.2),tpGunAccent,0,-.02,-.3);
   }else if(slot===6){
     gunPart(gun,new THREE.CylinderGeometry(.18,.2,1.45,12),mat(0x38452f),0,.02,.45,[Math.PI/2,0,0]);
     gunPart(gun,new THREE.CylinderGeometry(.23,.23,.18,12),tpGunDark,0,.02,1.18,[Math.PI/2,0,0]);
     gunPart(gun,new THREE.ConeGeometry(.15,.38,10),tpGunSteel,0,.02,1.42,[Math.PI/2,0,0]);
     gunPart(gun,new THREE.BoxGeometry(.12,.24,.4),tpGunDark,0,-.24,.28,[.08,0,0]);
     gunPart(gun,new THREE.BoxGeometry(.16,.1,.32),tpGunDark,0,.25,.32);
-    gunPart(gun,new THREE.BoxGeometry(.13,.06,.18),tpGunAccent,0,.24,.16);
   }else{
     // Assault rifle: the default silhouette for bots and rifle loadouts.
     gunPart(gun,new THREE.BoxGeometry(.17,.19,.72),tpGunSteel,0,.02,.08);
@@ -520,7 +478,6 @@ function buildGunModel(slot){
     gunPart(gun,new THREE.BoxGeometry(.15,.16,.36),tpGunWood,0,-.01,-.46);
     gunPart(gun,new THREE.BoxGeometry(.15,.1,.14),tpGunWood,0,-.02,-.72);
     gunPart(gun,new THREE.BoxGeometry(.12,.12,.1),tpGunDark,0,.13,-.02);
-    gunPart(gun,new THREE.BoxGeometry(.18,.04,.08),tpGunAccent,0,.13,.42);
   }
   return gun;
 }
@@ -548,7 +505,6 @@ function buildBurstGunModel(){
   gunPart(gun,new THREE.BoxGeometry(.16,.2,.18),tpGunDark,0,-.47,.24,[-.34,0,0]);
   for(const side of [-1,1]){
     gunPart(gun,new THREE.BoxGeometry(.02,.14,.5),tpGunSteel,side*.14,.04,.05);
-    gunPart(gun,new THREE.BoxGeometry(.03,.05,.05),tpGunAccent,side*.15,.12,-.1);
   }
   return gun;
 }
@@ -572,7 +528,6 @@ function buildSmgGunModel(){
   gunPart(gun,new THREE.BoxGeometry(.14,.18,.16),tpGunDark,0,-.7,.03,[.28,0,0]);
   for(const side of [-1,1]){
     gunPart(gun,new THREE.BoxGeometry(.02,.14,.5),tpGunSteel,side*.13,.04,.1);
-    gunPart(gun,new THREE.BoxGeometry(.03,.05,.05),tpGunAccent,side*.14,.13,-.1);
   }
   gunPart(gun,new THREE.BoxGeometry(.08,.06,.16),tpGunSteel,-.15,.12,-.12);
   return gun;
@@ -586,7 +541,6 @@ function buildShotgunGunModel(){
   gunPart(gun,new THREE.BoxGeometry(.22,.18,.5),tpGunWood,0,-.04,-.45);
   gunPart(gun,new THREE.BoxGeometry(.24,.22,.08),tpGunDark,0,-.06,-.72);
   gunPart(gun,new THREE.BoxGeometry(.14,.26,.16),tpGunDark,0,-.2,.02,[-.2,0,0]);
-  gunPart(gun,new THREE.BoxGeometry(.04,.04,.06),tpGunAccent,0,.17,1.55);
   return gun;
 }
 function buildKatanaGunModel(){
